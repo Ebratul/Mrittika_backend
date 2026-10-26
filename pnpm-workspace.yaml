@@ -1,0 +1,2 @@
+# pnpm 12 reads project settings from this file; there are no workspace packages.
+saveExact: true

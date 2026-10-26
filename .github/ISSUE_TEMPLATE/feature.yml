@@ -1,0 +1,27 @@
+name: Feature
+description: A change to what the site or admin does
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who needs this and what they do today (Excel, phone, WhatsApp).
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+    validations:
+      required: true
+  - type: input
+    id: phase
+    attributes:
+      label: Phase
+      description: Which phase in docs/PROJECT_PLAN.md this belongs to, if any
+  - type: textarea
+    id: rules
+    attributes:
+      label: Business rules affected
+      description: Sections of docs/business-rules.md that change, or new rules to add

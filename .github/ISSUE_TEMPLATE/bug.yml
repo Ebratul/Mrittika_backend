@@ -1,0 +1,38 @@
+name: Bug
+description: Something behaves differently from docs/business-rules.md or the phase plan
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Include order number, page URL or endpoint where relevant. No customer phone numbers.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+      description: Quote the rule from docs/business-rules.md if one applies.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open /bn/dala
+        2. Choose 6 জন
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: locale
+    attributes:
+      label: Locale
+      options: [bn, en, both, not applicable]
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: local, staging or production; browser and device for UI bugs

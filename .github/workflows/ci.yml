@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    # Enable in Phase 2, when e2e tests need a database and Redis.
+    # services:
+    #   postgres:
+    #     image: postgres:16
+    #     env:
+    #       POSTGRES_USER: mrittika
+    #       POSTGRES_PASSWORD: mrittika
+    #       POSTGRES_DB: mrittika_test
+    #     ports: ['5432:5432']
+    #     options: >-
+    #       --health-cmd "pg_isready -U mrittika"
+    #       --health-interval 5s --health-timeout 5s --health-retries 10
+    #   redis:
+    #     image: redis:7
+    #     ports: ['6379:6379']
+    #     options: >-
+    #       --health-cmd "redis-cli ping"
+    #       --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      # Scripts appear in Phase 2; until then --if-present makes the missing ones no-ops.
+      - run: pnpm run --if-present lint
+      - run: pnpm run --if-present typecheck
+      - run: pnpm run --if-present test
+      - run: pnpm run --if-present test:e2e
+      - run: pnpm run --if-present build

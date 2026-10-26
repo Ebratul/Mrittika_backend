@@ -1,0 +1,24 @@
+{
+  "name": "mrittika-backend",
+  "version": "0.0.0",
+  "private": true,
+  "description": "API and admin services for mrittikacateringservice.com",
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "node -e \"console.log('lint: no TypeScript sources yet; ESLint is installed in Phase 2')\"",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.2.4",
+    "@commitlint/config-conventional": "21.2.4",
+    "husky": "9.1.7",
+    "lint-staged": "17.6.0",
+    "prettier": "3.9.10"
+  }
+}
