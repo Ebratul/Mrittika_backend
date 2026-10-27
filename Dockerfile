@@ -26,6 +26,20 @@ RUN apt-get update \
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
+# Invoices and kitchen tickets need Chromium's headless shell (ADR 0010). Only the libraries it links
+# against are installed: the documents embed their own font, so Playwright's font packages (--with-deps)
+# are left out. Build with --build-arg WITH_PDF=false for a smaller image; PDF routes then answer 503.
+ARG WITH_PDF=true
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN if [ "$WITH_PDF" = "true" ]; then \
+    apt-get update \
+    && apt-get install -y --no-install-recommends \
+      libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 libatspi2.0-0t64 libcairo2 libcups2t64 \
+      libdbus-1-3 libdrm2 libgbm1 libglib2.0-0t64 libnspr4 libnss3 libpango-1.0-0 libx11-6 libxcb1 \
+      libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2 \
+    && rm -rf /var/lib/apt/lists/* \
+    && node node_modules/playwright-core/cli.js install --only-shell chromium; \
+  fi
 COPY --from=build /app/dist ./dist
 COPY package.json prisma.config.ts ./
 COPY prisma ./prisma

@@ -78,6 +78,10 @@ model RiderPayout {
 model EventBooking {
   id            String        @id @default(uuid(7)) @db.Uuid
   customerId    String        @db.Uuid
+  /// As entered on the request; the customer's own name may change later.
+  contactName   String
+  contactPhone  String
+  locale        Locale        @default(bn)
   eventType     EventType
   eventDate     DateTime      @db.Timestamptz(3)
   guests        Int
@@ -85,9 +89,14 @@ model EventBooking {
   programMenuId String?       @db.Uuid
   notes         String?
   quotedAmount  Decimal?      @db.Decimal(12, 2)
+  quoteNote     String?
   advanceAmount Decimal?      @db.Decimal(12, 2)
   status        BookingStatus @default(REQUESTED)
   cancelReason  String?
+  quotedAt      DateTime?     @db.Timestamptz(3)
+  confirmedAt   DateTime?     @db.Timestamptz(3)
+  completedAt   DateTime?     @db.Timestamptz(3)
+  cancelledAt   DateTime?     @db.Timestamptz(3)
   createdAt     DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
 

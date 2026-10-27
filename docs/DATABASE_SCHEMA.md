@@ -20,7 +20,7 @@ Prisma files are the source of truth; `test/e2e/database.e2e-spec.ts` fails when
 | Relations                  | Every relation is named (`@relation("OrderPayments")`) and states `onDelete`                                                                                                                                                                                                                                                                                        | Readable migrations and no accidental cascades                                                          |
 | `onDelete` policy          | `Cascade` only for rows owned by their parent (variants, images, dala contents, menu items, order items, status history, purchase lines, refresh tokens, addresses, gallery images). `SetNull` for optional links whose loss must not delete history (rider, zone, staff author, catalog links on order lines). `Restrict` for everything money or stock depends on | A deleted product must never delete an order line; a customer with orders cannot be removed by accident |
 | Indexes                    | Every foreign key column leads an index (checked by the e2e suite), plus the query indexes listed under [Indexes](#indexes)                                                                                                                                                                                                                                         | Joins and the admin's date-range reports                                                                |
-| Rules Prisma can't express | Check constraints in `prisma/migrations/*_check_constraints` and `*_auth_hardening`, `*_catalog_listing`, `*_media_storage` (63), named `<Table>_<rule>_check`                                                                                                                                                                                                      | The database rejects bad data even if a service has a bug                                               |
+| Rules Prisma can't express | Check constraints in `prisma/migrations/*_check_constraints` and `*_auth_hardening`, `*_catalog_listing`, `*_media_storage`, `*_orders_checkout` (65), named `<Table>_<rule>_check`                                                                                                                                                                                 | The database rejects bad data even if a service has a bug                                               |
 
 ## Migrations
 
@@ -32,6 +32,8 @@ Prisma files are the source of truth; `test/e2e/database.e2e-spec.ts` fails when
 | `20261027062553_auth_hardening`    | Phase 4: token versions, login backoff fields, temporary passwords, customer sessions and blocking (`RefreshSubject`), OTP IP hash; four checks |
 | `20261027075225_catalog_listing`   | Phase 5: `Product.priceFrom` (lowest live variant price or `basePrice`), its index, a backfill and `Product_priceFrom_check`                    |
 | `20261027081009_media_storage`     | Phase 5: images store a storage key and size instead of a Cloudinary id and URL (ADR 0009); three checks                                        |
+| `20261027092313_orders_checkout`   | Phase 6: `PaymentIntent`, `Order.paymentIntent`/`paymentTrxId`, booking contact snapshot, quote note and lifecycle timestamps; two checks       |
+| `20261027093000_order_locale`      | Phase 6: `Locale` enum; `Order.locale`, `EventBooking.locale` (language of the customer's messages)                                             |
 
 The trigram indexes are declared in the schema (`@@index([nameBn(ops: raw("gin_trgm_ops"))], type: Gin)`), so
 `prisma migrate dev` does not try to drop them. Prisma does not track check constraints, so later migrations
@@ -72,12 +74,12 @@ the schema agree.
 
 ### Orders
 
-| Model                | Purpose                                                                                                                                                                                                                                                                                      | Soft delete                        |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `Order`              | `orderNo` (MCS-000001 from `Counter`), customer, `addressSnapshot` JSON, zone, schedule, `OrderStatus`, `OrderSource`, money (`subtotal`, `deliveryCharge` null until set, `discount`, `total`), `paymentStatus`, rider, lifecycle timestamps, staff author, optional `eventBookingId` (1–1) | no — cancelled with `cancelReason` |
-| `OrderItem`          | Order line. Names, variant labels, persons and `unitPrice` are snapshots taken at checkout; catalog links become null if the catalog row is removed. `lineTotal = unitPrice × quantity` (check)                                                                                              | no                                 |
-| `OrderStatusHistory` | Append-only log of status transitions with the staff member and note                                                                                                                                                                                                                         | no                                 |
-| `Payment`            | A receipt (`PaymentMethod`, `isAdvance`, `trxId` unique per method). A refund is its own row with a negative amount and `refundOfId`, so `paid = Σ amount`                                                                                                                                   | yes (entry mistakes)               |
+| Model                | Purpose                                                                                                                                                                                                                                                                                                                                                                                        | Soft delete                        |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `Order`              | `orderNo` (MCS-000001 from `Counter`), customer, `addressSnapshot` JSON, zone, schedule, `OrderStatus`, `OrderSource`, money (`subtotal`, `deliveryCharge` null until set, `discount`, `total`), `paymentStatus` (kept in step with payments), `paymentIntent` + unverified `paymentTrxId` from checkout, `locale`, rider, lifecycle timestamps, staff author, optional `eventBookingId` (1–1) | no — cancelled with `cancelReason` |
+| `OrderItem`          | Order line. Names, variant labels, persons and `unitPrice` are snapshots taken at checkout; catalog links become null if the catalog row is removed. `lineTotal = unitPrice × quantity` (check)                                                                                                                                                                                                | no                                 |
+| `OrderStatusHistory` | Append-only log of status transitions with the staff member and note                                                                                                                                                                                                                                                                                                                           | no                                 |
+| `Payment`            | A receipt (`PaymentMethod`, `isAdvance`, `trxId` unique per method). A refund is its own row with a negative amount and `refundOfId`, so `paid = Σ amount`                                                                                                                                                                                                                                     | yes (entry mistakes)               |
 
 Order checks: `total = subtotal − discount + COALESCE(deliveryCharge, 0)`; `deliveryCharge` may be null only
 while the order is `PENDING_CONFIRMATION` or `CANCELLED`; a cancelled order has a `cancelReason`; every amount is
@@ -85,12 +87,12 @@ while the order is `PENDING_CONFIRMATION` or `CANCELLED`; a cancelled order has 
 
 ### Delivery and events
 
-| Model          | Purpose                                                                                                                                                                                                                                                       | Soft delete    |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `DeliveryZone` | Chattogram delivery areas with `suggestedCharge` (a hint; the order's charge is set by hand)                                                                                                                                                                  | yes            |
-| `Rider`        | Delivery rider; `phone` unique and optional until entered                                                                                                                                                                                                     | yes            |
-| `RiderPayout`  | Money paid to a rider on a day (the cash book's "Raidar" column), optionally for one order                                                                                                                                                                    | yes            |
-| `EventBooking` | Program-menu booking request (`EventType`, date, guests, venue, tier) through `BookingStatus`; becomes an Order. `quotedAmount`/`advanceAmount` are the agreed figures; the advance received is a `Payment` on that Order, which is what the cash book counts | no — cancelled |
+| Model          | Purpose                                                                                                                                                                                                                                                                                                                                                                      | Soft delete    |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `DeliveryZone` | Chattogram delivery areas with `suggestedCharge` (a hint; the order's charge is set by hand)                                                                                                                                                                                                                                                                                 | yes            |
+| `Rider`        | Delivery rider; `phone` unique and optional until entered                                                                                                                                                                                                                                                                                                                    | yes            |
+| `RiderPayout`  | Money paid to a rider on a day (the cash book's "Raidar" column), optionally for one order                                                                                                                                                                                                                                                                                   | yes            |
+| `EventBooking` | Program-menu booking request (`EventType`, date, guests, venue, tier, contact name/phone as entered, `locale`) through `BookingStatus` with `quotedAt`/`confirmedAt`/`completedAt`/`cancelledAt`; confirming creates its Order. `quotedAmount`/`advanceAmount` are the agreed figures; the advance received is a `Payment` on that Order, which is what the cash book counts | no — cancelled |
 
 ### Inventory and purchases
 
@@ -141,6 +143,8 @@ while the order is `PENDING_CONFIRMATION` or `CANCELLED`; a cancelled order has 
 | `OrderStatus`         | PENDING_CONFIRMATION, CONFIRMED, PREPARING, OUT_FOR_DELIVERY, DELIVERED, CANCELLED                                   |
 | `OrderSource`         | WEB, PHONE, WHATSAPP, ADMIN                                                                                          |
 | `PaymentStatus`       | UNPAID, PARTIAL, PAID, REFUNDED                                                                                      |
+| `PaymentIntent`       | COD, BKASH, NAGAD (what the customer chose at checkout; not a payment)                                               |
+| `Locale`              | bn, en                                                                                                               |
 | `PaymentMethod`       | CASH, BKASH, NAGAD, BANK                                                                                             |
 | `EventType`           | WEDDING, AKIKA, GAYE_HOLUD, MILAD, CORPORATE, FAMILY, OTHER                                                          |
 | `BookingStatus`       | REQUESTED, QUOTED, CONFIRMED, COMPLETED, CANCELLED                                                                   |
@@ -464,6 +468,9 @@ erDiagram
     Decimal_12_2 discount
     Decimal_12_2 total
     PaymentStatus paymentStatus
+    Locale locale
+    PaymentIntent paymentIntent "nullable"
+    String paymentTrxId "nullable"
     Uuid riderId FK "nullable"
     String cancelReason "nullable"
     Timestamptz confirmedAt "nullable"
@@ -552,6 +559,9 @@ erDiagram
   EventBooking {
     Uuid id PK
     Uuid customerId FK
+    String contactName
+    String contactPhone
+    Locale locale
     EventType eventType
     Timestamptz eventDate
     Int guests
@@ -559,9 +569,14 @@ erDiagram
     Uuid programMenuId FK "nullable"
     String notes "nullable"
     Decimal_12_2 quotedAmount "nullable"
+    String quoteNote "nullable"
     Decimal_12_2 advanceAmount "nullable"
     BookingStatus status
     String cancelReason "nullable"
+    Timestamptz quotedAt "nullable"
+    Timestamptz confirmedAt "nullable"
+    Timestamptz completedAt "nullable"
+    Timestamptz cancelledAt "nullable"
     Timestamptz createdAt
     Timestamptz updatedAt
   }

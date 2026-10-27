@@ -73,6 +73,12 @@ export const CurrentCustomer = createParamDecorator(
   },
 );
 
+/** On a public route that names audiences: the signed-in caller, or undefined for a guest. */
+export const OptionalPrincipal = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): AuthenticatedRequest['principal'] =>
+    principalOf(context),
+);
+
 export const CurrentPrincipal = createParamDecorator(
   (_data: unknown, context: ExecutionContext) => {
     const principal = principalOf(context);

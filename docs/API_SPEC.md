@@ -234,6 +234,106 @@ keys, each with its own type: `payment.bkashNumber`, `payment.nagadNumber` (phon
 `order.minLeadHours` (integer), `order.sameDayAllowed` (boolean), `accounts.dailySalesTarget` (money or null,
 private).
 
+## Endpoints added in Phase 6
+
+Orders, payments, delivery and event bookings. Money rules: business-rules §2; states: §2.3.
+
+| Method       | Path                                                                                      | Auth / permission                                           |
+| ------------ | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| POST         | `/checkout/quote`                                                                         | public (customer token optional)                            |
+| POST         | `/checkout`                                                                               | public (customer token optional), `Idempotency-Key`, 10/min |
+| GET          | `/orders/track?orderNo=&phone=`                                                           | public, 10/min                                              |
+| GET          | `/orders/track/invoice.pdf?orderNo=&phone=`                                               | public, 5/min                                               |
+| GET          | `/customers/me/orders`, `/customers/me/orders/{orderNo}`                                  | customer                                                    |
+| POST         | `/bookings`                                                                               | public, 5/min                                               |
+| GET          | `/admin/orders`, `/admin/orders/counts`, `/admin/orders/export.csv`, `/admin/orders/{id}` | `orders:read`                                               |
+| GET          | `/admin/orders/{id}/invoice.pdf`, `/admin/orders/{id}/kitchen-ticket.pdf`                 | `orders:read`                                               |
+| POST         | `/admin/orders`                                                                           | `orders:write`                                              |
+| PUT          | `/admin/orders/{id}/items`                                                                | `orders:write`                                              |
+| PATCH        | `/admin/orders/{id}/charges`                                                              | `orders:write`                                              |
+| PUT / DELETE | `/admin/orders/{id}/rider`                                                                | `orders:write`                                              |
+| POST         | `/admin/orders/{id}/status`, `/admin/orders/{id}/cancel`                                  | `orders:write`                                              |
+| GET          | `/admin/orders/{id}/payments`                                                             | `payments:read`                                             |
+| POST         | `/admin/orders/{id}/payments`, `/admin/orders/{id}/payments/{paymentId}/refund`           | `payments:write`                                            |
+| GET          | `/kitchen/orders` (today), `/kitchen/orders/{id}/ticket.pdf`                              | `orders:read:today`                                         |
+| POST         | `/kitchen/orders/{id}/preparing`                                                          | `orders:prepare`                                            |
+| GET          | `/rider/deliveries?date=`                                                                 | `deliveries:own` (own rider only)                           |
+| POST         | `/rider/deliveries/{id}/delivered`, `/rider/deliveries/{id}/cash`                         | `deliveries:own` (own rider only)                           |
+| GET          | `/admin/bookings`, `/admin/bookings/calendar?month=`, `/admin/bookings/{id}`              | `bookings:read`                                             |
+| POST         | `/admin/bookings/{id}/quote`, `/confirm`, `/complete`, `/cancel`                          | `bookings:write`                                            |
+
+### Checkout
+
+```
+POST /checkout                       Idempotency-Key: <random, 8–100 chars>
+{ items: [{ productId, variantId? } | { setMenuId }, quantity], contact: { name, phone }, zoneId,
+  address: { line, landmark? }, scheduledAt, notes?, paymentIntent: COD | BKASH | NAGAD, trxId?,
+  expectedSubtotal, locale }
+→ 201 { orderNo: "MCS-000123", status: "PENDING_CONFIRMATION", subtotal, total, deliveryChargePending: true,
+        trackingPath: "/track?orderNo=MCS-000123" }
+```
+
+- Every line is priced from the catalog: dala variant price, item `basePrice`, set menu `pricePerPerson × qty`
+  (qty ≥ `minQty`). The client never sends prices; `expectedSubtotal` is only compared. A difference →
+  409 `PRICE_CHANGED` with `details: { subtotal, items }`.
+- Unavailable lines (inactive, out of stock, category hidden, missing dala size, below a set menu minimum) →
+  422 `ITEM_UNAVAILABLE` with one `details` entry per line (`path: "items.2"`, `reason`). The same line twice → 400.
+- `scheduledAt` ≥ now + `order.minLeadHours` (raised by any product's own `minLeadHours`); not on today's Dhaka
+  date unless `order.sameDayAllowed`; at most 180 days ahead. Otherwise 422 `LEAD_TIME` with `details.earliest`.
+- `Idempotency-Key`: a retry with the same key and body returns the first answer (200) for 24 hours; the same key with
+  another body → 422 `IDEMPOTENCY_MISMATCH`; a retry while the first is running → 409 `IDEMPOTENCY_IN_PROGRESS`
+  (`Retry-After: 2`). A rejected attempt frees its key.
+- A valid customer token links the order to that account; an invalid one is 401 (the client should refresh,
+  not silently become a guest). Without a token the customer is found or created by phone.
+- At most 5 orders an hour per contact phone (429 with `Retry-After`).
+- `POST /checkout/quote` runs the same pricing (and the lead time when `scheduledAt` is sent) and returns
+  `earliestScheduledAt`.
+
+### Order changes
+
+- `PATCH /admin/orders/{id}/charges` `{ deliveryCharge?, discount? }`; the detail shows the zone's
+  `suggestedCharge` as a hint. `total = subtotal − discount + deliveryCharge`; the discount may not exceed
+  subtotal + delivery charge, and the total may not drop below what was paid (422, refund first). Delivered and
+  cancelled orders are closed (409).
+- `POST /admin/orders/{id}/status` `{ to, note? }`: CONFIRMED needs the delivery charge (422
+  `DELIVERY_CHARGE_REQUIRED`), OUT_FOR_DELIVERY needs a rider (422 `RIDER_REQUIRED`); any other move is 409
+  `ILLEGAL_TRANSITION` with `details.allowed`. `POST /admin/orders/{id}/cancel` `{ reason }` works before
+  DELIVERED. The kitchen starts preparing through `/kitchen/orders/{id}/preparing`; the assigned rider marks
+  delivered through `/rider/deliveries/{id}/delivered`.
+- `PUT /admin/orders/{id}/items` replaces the lines while PENDING_CONFIRMATION, re-priced.
+- Each change writes `OrderStatusHistory` (status) and `AuditLog`; customers get SMS on CONFIRMED (final
+  total), OUT_FOR_DELIVERY and DELIVERED, in the language of the order.
+
+### Payments
+
+`POST /admin/orders/{id}/payments` `{ method: CASH | BKASH | NAGAD | BANK, amount, isAdvance?, trxId?,
+receivedAt?, note? }`. Paid may not pass the total (provisional while the charge is pending) → 422
+`PAYMENT_EXCEEDS_DUE` with `details.due`. A trxId is unique per method → 409. A refund is
+`POST …/payments/{paymentId}/refund` `{ amount, note? }`, at most the payment's `refundable`. Every order
+response carries `paid`, `due` and `paymentStatus` (UNPAID, PARTIAL, PAID, REFUNDED).
+
+### Tracking
+
+`GET /orders/track?orderNo=MCS-000123&phone=01712345678&locale=bn` returns status, timeline, lines, subtotal,
+delivery charge (or pending), discount, total, paid and due. Both values must match; a wrong phone and an
+unknown number give the same 404. After 10 misses for a phone (or 30 from one client) in an hour the answer
+is 429. The invoice from this route leaves out the street address and masks the phone.
+
+### Bookings
+
+`POST /bookings` `{ eventType, eventDate, guests, venue, programMenuId?, contact, notes?, locale }` → 202
+`{ ref: "B-1A2B3C", status: "REQUESTED", estimate }` (estimate = perHeadPrice × guests). Lead time as for
+orders; with a menu, guests ≥ its `minGuests`. Staff then quote (`{ quotedAmount, note? }`), and confirm with
+`{ zoneId, advance: { method, amount, trxId?, receivedAt? } }`, which creates the order (one line at the
+quoted amount, delivery charge pending) and records the advance in one transaction. Cancelling a confirmed
+booking cancels its open order, and cancelling a booking's order cancels the booking. At most 3 requests an
+hour per phone.
+
+### Documents
+
+`invoice.pdf` (cash memo, Bangla) and `kitchen-ticket.pdf` (no prices) are rendered by headless Chromium
+(ADR 0010). Without a renderer: 503 `PDF_UNAVAILABLE`.
+
 ## Errors
 
 Every error has this body:
@@ -249,26 +349,36 @@ Every error has this body:
 }
 ```
 
-| Code                   | Status | Meaning                                                                                  |
-| ---------------------- | -----: | ---------------------------------------------------------------------------------------- |
-| `VALIDATION_FAILED`    |    400 | Body, query or path failed validation; `details` lists `{path, message}`                 |
-| `BAD_REQUEST`          |    400 | Malformed request (e.g. invalid JSON)                                                    |
-| `UNAUTHORIZED`         |    401 | No access token                                                                          |
-| `TOKEN_INVALID`        |    401 | Access or refresh token invalid, expired, revoked, of the wrong audience, or outdated    |
-| `INVALID_CREDENTIALS`  |    401 | Staff sign-in or current password failed (never says which part)                         |
-| `INVALID_OTP`          |    401 | Code wrong, expired, used or unknown                                                     |
-| `FORBIDDEN`            |    403 | Signed in, but the role lacks the permission                                             |
-| `MUST_CHANGE_PASSWORD` |    403 | Temporary password still in use                                                          |
-| `CSRF_FAILED`          |    403 | Cookie route without `X-Requested-With: mcs` or from an origin not allowed               |
-| `NOT_FOUND`            |    404 | Unknown route or record, including records that belong to someone else                   |
-| `REQUEST_TIMEOUT`      |    408 | Handler took longer than `REQUEST_TIMEOUT_MS`                                            |
-| `CONFLICT`             |    409 | Unique value taken, or an action not allowed on this record (e.g. deactivating yourself) |
-| `LAST_SUPER_ADMIN`     |    409 | The change would leave no active SUPER_ADMIN                                             |
-| `PAYLOAD_TOO_LARGE`    |    413 | Body over 1 MB, or an image over 5 MB                                                    |
-| `PASSWORD_POLICY`      |    422 | New password rejected; `details` lists the reasons                                       |
-| `UNPROCESSABLE`        |    422 | Valid input that the business rules refuse (zone not served, rider link rules)           |
-| `TOO_MANY_REQUESTS`    |    429 | Rate limit; may carry `Retry-After`                                                      |
-| `TOO_MANY_ATTEMPTS`    |    429 | Sign-in backoff or lock; `Retry-After` and `details.retryAfterSeconds`                   |
-| `SERVICE_UNAVAILABLE`  |    503 | Health check failed, or image storage unreachable during an upload                       |
-| `MEDIA_NOT_CONFIGURED` |    503 | Image storage keys are not set (development only; production refuses to boot)            |
-| `INTERNAL_ERROR`       |    500 | Unexpected error; the message is generic outside development                             |
+| Code                       | Status | Meaning                                                                                  |
+| -------------------------- | -----: | ---------------------------------------------------------------------------------------- |
+| `VALIDATION_FAILED`        |    400 | Body, query or path failed validation; `details` lists `{path, message}`                 |
+| `BAD_REQUEST`              |    400 | Malformed request (e.g. invalid JSON)                                                    |
+| `UNAUTHORIZED`             |    401 | No access token                                                                          |
+| `TOKEN_INVALID`            |    401 | Access or refresh token invalid, expired, revoked, of the wrong audience, or outdated    |
+| `INVALID_CREDENTIALS`      |    401 | Staff sign-in or current password failed (never says which part)                         |
+| `INVALID_OTP`              |    401 | Code wrong, expired, used or unknown                                                     |
+| `FORBIDDEN`                |    403 | Signed in, but the role lacks the permission                                             |
+| `MUST_CHANGE_PASSWORD`     |    403 | Temporary password still in use                                                          |
+| `CSRF_FAILED`              |    403 | Cookie route without `X-Requested-With: mcs` or from an origin not allowed               |
+| `NOT_FOUND`                |    404 | Unknown route or record, including records that belong to someone else                   |
+| `REQUEST_TIMEOUT`          |    408 | Handler took longer than `REQUEST_TIMEOUT_MS`                                            |
+| `CONFLICT`                 |    409 | Unique value taken, or an action not allowed on this record (e.g. deactivating yourself) |
+| `LAST_SUPER_ADMIN`         |    409 | The change would leave no active SUPER_ADMIN                                             |
+| `PAYLOAD_TOO_LARGE`        |    413 | Body over 1 MB, or an image over 5 MB                                                    |
+| `PASSWORD_POLICY`          |    422 | New password rejected; `details` lists the reasons                                       |
+| `UNPROCESSABLE`            |    422 | Valid input that the business rules refuse (zone not served, rider link rules)           |
+| `TOO_MANY_REQUESTS`        |    429 | Rate limit; may carry `Retry-After`                                                      |
+| `TOO_MANY_ATTEMPTS`        |    429 | Sign-in backoff or lock; `Retry-After` and `details.retryAfterSeconds`                   |
+| `SERVICE_UNAVAILABLE`      |    503 | Health check failed, or image storage unreachable during an upload                       |
+| `MEDIA_NOT_CONFIGURED`     |    503 | Image storage keys are not set (development only; production refuses to boot)            |
+| `PRICE_CHANGED`            |    409 | The server subtotal differs from `expectedSubtotal`; `details` has the new prices        |
+| `IDEMPOTENCY_IN_PROGRESS`  |    409 | The first request with this Idempotency-Key is still running                             |
+| `ILLEGAL_TRANSITION`       |    409 | Order or booking move not in the state machine; `details.allowed`                        |
+| `ITEM_UNAVAILABLE`         |    422 | Cart lines that cannot be ordered; one `details` entry per line                          |
+| `LEAD_TIME`                |    422 | scheduledAt / eventDate too soon, same-day, or too far ahead; `details.earliest`         |
+| `IDEMPOTENCY_MISMATCH`     |    422 | The key was used for a different body                                                    |
+| `DELIVERY_CHARGE_REQUIRED` |    422 | Confirming without a delivery charge                                                     |
+| `RIDER_REQUIRED`           |    422 | Sending out without a rider                                                              |
+| `PAYMENT_EXCEEDS_DUE`      |    422 | The payment is more than is due; `details.due`                                           |
+| `PDF_UNAVAILABLE`          |    503 | PDFs switched off or the renderer could not start                                        |
+| `INTERNAL_ERROR`           |    500 | Unexpected error; the message is generic outside development                             |

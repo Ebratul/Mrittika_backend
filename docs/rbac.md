@@ -37,6 +37,7 @@ Customers are not staff. They sign in with an SMS code, get tokens with audience
 | `orders:read`       |      ✓      |    ✓    |     ✓      |    —    |   —   |
 | `orders:write`      |      ✓      |    ✓    |     —      |    —    |   —   |
 | `orders:read:today` |      ✓      |    ✓    |     ✓      |    ✓    |   —   |
+| `orders:prepare`    |      ✓      |    ✓    |     —      |    ✓    |   —   |
 | `deliveries:own`    |      ✓      |    —    |     —      |    —    |   ✓   |
 | `payments:read`     |      ✓      |    ✓    |     ✓      |    —    |   —   |
 | `payments:write`    |      ✓      |    —    |     ✓      |    —    |   —   |
@@ -64,4 +65,7 @@ table and the e2e matrix in the same PR.
 ## Open
 
 - [ ] Which staff member gets which role.
-- [ ] Whether KITCHEN may move orders to PREPARING (Phase 6; today KITCHEN only reads today's orders).
+- [ ] KITCHEN may move orders CONFIRMED → PREPARING (`orders:prepare`, Phase 6) — assumption, confirm with
+      owner.
+- [ ] Confirming a booking records its advance payment with `bookings:write` alone, so a MANAGER can record that
+      one payment without `payments:write`. Confirm with owner, or require `payments:write` for confirm.

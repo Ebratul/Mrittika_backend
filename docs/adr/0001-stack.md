@@ -50,9 +50,9 @@ says which phase adds the package; later phases re-check before installing.
 | Password hashing   | argon2                                                                                                        | 0.45.1                                                | Phase 3      |
 | Auth               | @nestjs/jwt                                                                                                   | 12.0.3                                                | Phase 4      |
 | Media              | @aws-sdk/client-s3 / sharp (ADR 0009)                                                                         | 3.1150.0 / 0.35.5                                     | Phase 5      |
-| Jobs               | bullmq / @nestjs/bullmq                                                                                       | 6.4.2 / 12.0.0                                        | Phase 6      |
-| Email              | resend                                                                                                        | 6.34.1                                                | Phase 6      |
-| PDF                | pdfkit                                                                                                        | 0.20.2                                                | Phase 6      |
+| Jobs               | bullmq                                                                                                        | 6.4.2                                                 | Phase 6      |
+| Email              | none yet (console provider, Phase 6 D5)                                                                       | —                                                     | —            |
+| PDF                | playwright-core / @fontsource/noto-sans-bengali (ADR 0010)                                                    | 1.64.1 / 5.3.0                                        | Phase 6      |
 | Excel              | exceljs                                                                                                       | 4.4.0                                                 | Phase 7      |
 
 ### Versions deliberately behind `latest`
@@ -124,6 +124,16 @@ Also from Phase 2:
 - **No multer types or upload library.** Uploads use the `FileInterceptor` from `@nestjs/platform-express`
   (multer 2.5.0 through the existing override), with memory storage and limits in `src/modules/media/image-upload.ts`.
 - MinIO image: `cgr.dev/chainguard/minio`, pinned by digest, in docker-compose and the e2e Testcontainers setup.
+
+## Phase 6 revisions
+
+- **bullmq 6.4.2 without @nestjs/bullmq.** The Nest wrapper only adds decorators over BullMQ's own `Queue` and
+  `Worker`; one provider (`notification.queue.ts`) creates both on separate ioredis connections. msgpackr-extract
+  (an optional native speed-up) is denied in `pnpm-workspace.yaml`; msgpackr falls back to JavaScript.
+- **No pdfkit.** It does not shape Bangla; PDFs come from headless Chromium (ADR 0010) with playwright-core
+  1.64.1, the release that matches Chromium build 1248, and Noto Sans Bengali from @fontsource 5.3.0.
+- **No resend.** Email goes through an `EmailProvider` interface with a console provider until the owner picks
+  a provider; production must set `EMAIL_PROVIDER=none` until then.
 
 ## Consequences
 

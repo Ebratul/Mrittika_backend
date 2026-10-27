@@ -38,10 +38,21 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const targets = [context.getHandler(), context.getClass()];
-    if (this.reflector.getAllAndOverride<boolean | undefined>(IS_PUBLIC_KEY, targets)) return true;
-
     const request = context.switchToHttp().getRequest<Request & AuthenticatedRequest>();
     const token = bearerToken(request);
+    if (this.reflector.getAllAndOverride<boolean | undefined>(IS_PUBLIC_KEY, targets)) {
+      // A public route that names audiences (checkout) also serves signed-in callers; a token that is
+      // sent must be valid, so a stale session is reported instead of silently checking out as a guest.
+      const optional = this.reflector.getAllAndOverride<Audience[] | undefined>(
+        AUDIENCES_KEY,
+        targets,
+      );
+      const [first, ...rest] = optional ?? [];
+      if (token && first)
+        request.principal = await this.principalFor(this.tokens.verify(token, [first, ...rest]));
+      return true;
+    }
+
     if (!token) {
       throw new AppError(
         ErrorCode.UNAUTHORIZED,

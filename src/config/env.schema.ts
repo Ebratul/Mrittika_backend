@@ -57,6 +57,19 @@ const envSchema = z
     OTP_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
     // Only the console provider exists until the SMS gateway is chosen; SmsModule refuses it in production.
     SMS_PROVIDER: z.enum(['console']).default('console'),
+    // console logs emails (dev/test); none skips the email channel. Production refuses console.
+    EMAIL_PROVIDER: z.enum(['console', 'none']).default('console'),
+    // The website, for tracking links in messages; links are left out when unset.
+    SITE_URL: z
+      .url({ protocol: /^https?$/ })
+      .transform((value) => value.replace(/\/+$/, ''))
+      .optional(),
+    // false runs the API without consuming the notification queue (a separate worker process does).
+    NOTIFICATIONS_WORKER: booleanFlag.default(true),
+    // Invoices and kitchen tickets (ADR 0010). disabled answers 503 on PDF routes.
+    PDF_RENDERER: z.enum(['chromium', 'disabled']).default('chromium'),
+    // Chromium binary; empty uses the browser Playwright installed.
+    CHROMIUM_PATH: z.string().min(1).optional(),
     // Media storage (ADR 0009). minio and s3 use the S3 API; local writes files and serves them at /media.
     STORAGE_DRIVER: z.enum(['minio', 's3', 'local']).default('minio'),
     S3_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
@@ -90,12 +103,14 @@ const envSchema = z
         message: 'must be false when NODE_ENV=production',
       });
     }
-    if (env.MEDIA_PUBLIC_BASE_URL && !env.MEDIA_PUBLIC_BASE_URL.startsWith('https://')) {
-      context.addIssue({
-        code: 'custom',
-        path: ['MEDIA_PUBLIC_BASE_URL'],
-        message: 'must use https when NODE_ENV=production',
-      });
+    for (const key of ['MEDIA_PUBLIC_BASE_URL', 'SITE_URL'] as const) {
+      if (env[key] && !env[key].startsWith('https://')) {
+        context.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'must use https when NODE_ENV=production',
+        });
+      }
     }
     if (!env.COOKIE_SECURE) {
       context.addIssue({

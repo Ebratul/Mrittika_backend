@@ -6,6 +6,11 @@ export const moneySchema = z
   .regex(/^\d{1,10}(\.\d{1,2})?$/, 'must be an amount such as 1500 or 1500.50')
   .meta({ example: '1500.00' });
 
+export const positiveMoneySchema = moneySchema.refine(
+  (value) => !/^0+(\.0+)?$/.test(value),
+  'must be more than zero',
+);
+
 export const signedMoneySchema = z
   .string()
   .regex(/^-?\d{1,10}(\.\d{1,2})?$/, 'must be an amount such as -50 or 120.50')

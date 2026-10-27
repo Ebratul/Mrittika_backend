@@ -135,6 +135,33 @@ the owner out of the admin. The design keeps guessing impractical while making t
   account limited to the media bucket. Uploads are not limited in concurrency; a staff account can start
   several large decodes at once (each at most 40 megapixels).
 
+## Orders, payments and tracking
+
+- **Prices are the server's.** Checkout reads every price from the catalog; client amounts are never stored.
+  `expectedSubtotal` is only compared, so a tampered cart gets 409 `PRICE_CHANGED`.
+- **Idempotency.** `Idempotency-Key` values are stored as sha256 in Redis for 24 hours with a hash of the body;
+  a replay returns the first order, another body with the same key is refused.
+- **Tracking needs two facts.** `orderNo` and the order's phone must both match; a wrong phone and an unknown
+  number give the same 404. Order numbers are sequential, so the phone is the secret: after 10 misses for a
+  phone (or 30 from one client) in an hour, tracking for it answers 429. The route also allows 10 requests a
+  minute per client (invoice PDF 5). The invoice fetched this way leaves out the street address and masks the
+  phone.
+- **Public routes that message a typed phone.** Checkout allows 5 orders and booking 3 requests an hour per
+  phone; "order received" and "booking received" messages are capped at 300 an hour site-wide (the order is
+  still saved). Per-client limits key IPv4 by address and IPv6 by /64, since one subscriber can rotate through
+  a whole /64.
+- **Scoped roles in the query.** A rider's routes always filter by the rider linked to the account: another
+  rider's order is 404. The kitchen only sees today's confirmed and preparing orders, without prices or
+  phone numbers. Customers only see orders on their own account.
+- **Money rows.** Order changes, payments and booking moves lock their row (`SELECT … FOR UPDATE`) and re-check
+  the status there, so concurrent staff edits apply in turn; a total may not drop below what was paid; paid may not pass the total, a refund not the payment it refunds; a bKash/Nagad/bank
+  transaction id is unique per method. Every change is audited.
+- **Messages.** The notification outbox holds the template name, language and variables (order number,
+  amounts, rider name) and the recipient's phone or email; never codes or tokens. Provider errors are stored,
+  message text is not.
+- **PDFs.** Rendered from the API's own templates with JavaScript off and no network (ADR 0010); every value is
+  HTML-escaped. CSV exports defuse cells that start like spreadsheet formulas.
+
 ## Logging and audit
 
 Pino redacts `password`, `token`, `accessToken`, `refreshToken`, `secret` and `otp` fields at the top level

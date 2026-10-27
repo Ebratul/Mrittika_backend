@@ -49,6 +49,7 @@ describe('permissions map', () => {
     expect(roleHas(UserRole.ACCOUNTANT, [Permission.OrdersWrite])).toBe(false);
     expect(permissionsFor(UserRole.KITCHEN)).toEqual([
       Permission.OrdersReadToday,
+      Permission.OrdersPrepare,
       Permission.InventoryRead,
       Permission.StockConsume,
     ]);

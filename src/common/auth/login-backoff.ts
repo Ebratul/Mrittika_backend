@@ -16,3 +16,14 @@ export function clientNetwork(ip: string | null): string {
   const groups = ip.toLowerCase().split('::')[0]?.split(':') ?? [];
   return `${groups.slice(0, 4).join(':')}::/64`;
 }
+
+/**
+ * Key for per-client rate limits: the address for IPv4, where carrier NAT puts many households behind one
+ * address and /24 would be too coarse; the /64 for IPv6, which one subscriber can rotate through freely.
+ */
+export function throttleTracker(ip: string | null): string {
+  if (!ip) return 'unknown';
+  return /^(?:::ffff:)?\d{1,3}(\.\d{1,3}){3}$/i.test(ip)
+    ? ip.replace(/^::ffff:/i, '')
+    : clientNetwork(ip);
+}

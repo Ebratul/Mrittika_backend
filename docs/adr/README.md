@@ -14,6 +14,7 @@ one; the old one stays with its status updated. Any new dependency is recorded h
 | [0007](0007-opaque-refresh-tokens.md)        | Opaque, rotating refresh tokens                   | Accepted |
 | [0008](0008-cookies-and-csrf.md)             | Refresh cookies and CSRF protection               | Accepted |
 | [0009](0009-self-hosted-media-storage.md)    | Self-hosted media storage (MinIO / S3)            | Accepted |
+| [0010](0010-pdf-documents-with-chromium.md)  | PDF documents through headless Chromium           | Accepted |
 
 ## Template
 

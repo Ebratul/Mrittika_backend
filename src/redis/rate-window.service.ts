@@ -20,6 +20,12 @@ redis.call('PEXPIRE', KEYS[1], window)
 return {1, 0}
 `;
 
+// Same window as HIT, read-only: how many hits are inside it now.
+const COUNT = `
+redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', tonumber(ARGV[1]) - tonumber(ARGV[2]))
+return redis.call('ZCARD', KEYS[1])
+`;
+
 export interface WindowHit {
   allowed: boolean;
   /** Milliseconds until the window has room again; 0 when allowed. */
@@ -49,6 +55,17 @@ export class RateWindowService {
       randomUUID(),
     )) as [number, number];
     return { allowed: allowed === 1, waitMs: Math.max(waitMs, 0) };
+  }
+
+  /** Hits currently inside the window, without recording one (lockouts check before they count). */
+  async count(key: string, windowMs: number): Promise<number> {
+    return (await this.redis.client.eval(
+      COUNT,
+      1,
+      this.key(key),
+      this.clock.now().getTime(),
+      windowMs,
+    )) as number;
   }
 
   async clear(key: string): Promise<void> {

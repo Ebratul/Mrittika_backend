@@ -26,6 +26,8 @@ export default defineConfig({
           'src/modules/menus/**',
           'src/modules/content/**',
           'src/modules/delivery/**',
+          'src/modules/orders/**',
+          'src/modules/bookings/**',
         ].map((glob) => [glob, { lines: 80, functions: 80, branches: 70, statements: 80 }]),
       ),
     },

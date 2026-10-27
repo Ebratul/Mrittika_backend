@@ -35,7 +35,7 @@ let ipCounter = 0;
 const server = () => kit.app.getHttpServer();
 const nextIp = () => `203.0.113.${String((ipCounter += 1) % 250)}`;
 
-/** Every route under /admin with the permissions the guard will demand, read from the controllers. */
+/** Every staff route under /admin and /kitchen with the permissions the guard will demand, read from the controllers. */
 function adminRoutes(): Route[] {
   const reflector = kit.app.get(Reflector);
   const discovery = new DiscoveryService(kit.app.get(ModulesContainer));
@@ -46,7 +46,8 @@ function adminRoutes(): Route[] {
     const instance: unknown = wrapper.instance;
     if (typeof metatype !== 'function' || typeof instance !== 'object' || !instance) continue;
     const base = String(Reflect.getMetadata(PATH_METADATA, metatype) ?? '');
-    if (!base.startsWith('admin')) continue;
+    // Rider routes also need a linked Rider row; their own suite covers them.
+    if (!base.startsWith('admin') && !base.startsWith('kitchen')) continue;
     const prototype = Object.getPrototypeOf(instance) as object;
     for (const name of scanner.getAllMethodNames(prototype)) {
       const handler = (prototype as Record<string, unknown>)[name];

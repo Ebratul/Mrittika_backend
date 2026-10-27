@@ -64,6 +64,8 @@ services:
       # Production mode rejects the http dev origins and Swagger from .env; the browser talks to `pnpm dev`.
       SWAGGER_ENABLED: 'false'
       CORS_ORIGINS: ''
+      SITE_URL: ''
+      EMAIL_PROVIDER: none
     ports:
       - '127.0.0.1:${PORT:-4000}:${PORT:-4000}'
     depends_on:

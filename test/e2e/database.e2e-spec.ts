@@ -80,6 +80,8 @@ describe('migrations', () => {
       'auth_hardening',
       'catalog_listing',
       'media_storage',
+      'orders_checkout',
+      'order_locale',
     ]);
     expect(migrations.every((m) => m.finished)).toBe(true);
   });

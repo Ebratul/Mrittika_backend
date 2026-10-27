@@ -7,6 +7,18 @@ Versions follow [Semantic Versioning](https://semver.org/); v1.0.0 is tagged at 
 
 ### Added
 
+- Phase 6: checkout (`POST /checkout`, quote) with server pricing, `PRICE_CHANGED` on a stale cart,
+  Idempotency-Key replay, lead-time and same-day rules from the settings, guest or customer accounts, gap-free
+  `MCS-000001` numbers; orders start PENDING_CONFIRMATION with the delivery charge pending.
+- Phase 6: order state machine with history and audit; admin list/filters/counts/CSV, detail with a WhatsApp
+  link, phone orders, line edits, delivery charge and discount, rider assignment, cancellation; payments with
+  advances and refunds and derived paid/due/paymentStatus; kitchen and rider routes scoped in the query;
+  public tracking and customer order history.
+- Phase 6: event bookings (request, quote, confirm into an order with the advance, complete, cancel, monthly
+  calendar).
+- Phase 6: notifications through a BullMQ queue and an outbox table, SMS and email templates in Bangla and
+  English; invoice and kitchen-ticket PDFs rendered by headless Chromium with Bangla shaping (ADR 0010).
+
 - Phase 5: public catalog (category tree with counts, product list with filters, search in Bangla and English,
   sort, pagination; product detail with variants, dala contents and related products), program and set menus,
   hero slides, gallery, pages, approved reviews with a rating summary, delivery zones, business profile and
@@ -60,6 +72,9 @@ Versions follow [Semantic Versioning](https://semver.org/); v1.0.0 is tagged at 
 - Phase 1: pnpm 12.15.0 with exact version pinning, Node 24.22.1 LTS.
 
 ### Changed
+
+- Phase 6: new permission `orders:prepare` (KITCHEN; confirm with owner); public routes may read an optional
+  customer token; PDFs use Chromium instead of pdfkit, email has no provider yet (ADR 0001, Phase 6 revisions).
 
 - Phase 5: Cloudinary is not used; image rows store a storage key and size (migration `media_storage`).
 

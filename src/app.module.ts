@@ -3,6 +3,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 
+import { throttleTracker } from './common/auth/login-backoff.js';
 import { CacheModule } from './common/cache/cache.module.js';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { PaginatedEnvelopeInterceptor } from './common/interceptors/paginated-envelope.interceptor.js';
@@ -17,6 +18,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { AuthGuard } from './modules/auth/guards/auth.guard.js';
 import { CsrfGuard } from './modules/auth/guards/csrf.guard.js';
 import { PermissionsGuard } from './modules/auth/guards/permissions.guard.js';
+import { BookingsModule } from './modules/bookings/bookings.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { ContentModule } from './modules/content/content.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
@@ -24,6 +26,7 @@ import { DeliveryModule } from './modules/delivery/delivery.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { MenusModule } from './modules/menus/menus.module.js';
+import { OrdersModule } from './modules/orders/orders.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './redis/redis.module.js';
@@ -39,6 +42,8 @@ import { RedisThrottlerStorage } from './redis/redis-throttler.storage.js';
       useFactory: (config: AppConfig, storage: RedisThrottlerStorage) => ({
         throttlers: [{ ttl: config.get('THROTTLE_TTL'), limit: config.get('THROTTLE_LIMIT') }],
         storage,
+        getTracker: (request: Record<string, unknown>) =>
+          throttleTracker(typeof request.ip === 'string' ? request.ip : null),
       }),
     }),
     PrismaModule,
@@ -53,6 +58,8 @@ import { RedisThrottlerStorage } from './redis/redis-throttler.storage.js';
     MenusModule,
     ContentModule,
     DeliveryModule,
+    OrdersModule,
+    BookingsModule,
     HealthModule,
   ],
   providers: [

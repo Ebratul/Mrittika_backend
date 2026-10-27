@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { clientNetwork } from './login-backoff.js';
+import { clientNetwork, throttleTracker } from './login-backoff.js';
 
 describe('clientNetwork', () => {
   it.each([
@@ -11,5 +11,15 @@ describe('clientNetwork', () => {
     [null, 'unknown'],
   ])('%s → %s', (ip, network) => {
     expect(clientNetwork(ip)).toBe(network);
+  });
+});
+
+describe('throttleTracker', () => {
+  it('keeps IPv4 addresses apart and groups an IPv6 /64', () => {
+    expect(throttleTracker('203.0.113.7')).toBe('203.0.113.7');
+    expect(throttleTracker('::ffff:203.0.113.7')).toBe('203.0.113.7');
+    expect(throttleTracker('2001:db8:1:2:aaaa::1')).toBe(throttleTracker('2001:db8:1:2:bbbb::9'));
+    expect(throttleTracker('2001:db8:1:2:aaaa::1')).not.toBe(throttleTracker('2001:db8:1:3::1'));
+    expect(throttleTracker(null)).toBe('unknown');
   });
 });

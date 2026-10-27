@@ -31,6 +31,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # Chromium's headless shell for the invoice and kitchen-ticket PDFs (ADR 0010).
+      - run: pnpm exec playwright-core install --with-deps --only-shell chromium
       - run: pnpm test:cov
       # Testcontainers starts postgres:16, redis:7 and MinIO on the runner's Docker; thresholds cover the
       # modules tested over HTTP.

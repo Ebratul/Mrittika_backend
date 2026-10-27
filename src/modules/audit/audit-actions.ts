@@ -44,6 +44,19 @@ export const AuditAction = {
   RiderCreate: 'rider.create',
   RiderUpdate: 'rider.update',
   RiderDelete: 'rider.delete',
+  OrderCreate: 'order.create',
+  OrderItemsUpdate: 'order.items.update',
+  OrderChargesUpdate: 'order.charges.update',
+  OrderRiderAssign: 'order.rider.assign',
+  OrderRiderUnassign: 'order.rider.unassign',
+  OrderStatusChange: 'order.status.change',
+  OrderCancel: 'order.cancel',
+  PaymentAdd: 'payment.add',
+  PaymentRefund: 'payment.refund',
+  BookingQuote: 'booking.quote',
+  BookingConfirm: 'booking.confirm',
+  BookingComplete: 'booking.complete',
+  BookingCancel: 'booking.cancel',
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
@@ -66,6 +79,9 @@ export const AuditEntity = {
   BusinessProfile: 'BusinessProfile',
   DeliveryZone: 'DeliveryZone',
   Rider: 'Rider',
+  Order: 'Order',
+  Payment: 'Payment',
+  EventBooking: 'EventBooking',
 } as const;
 
 export type AuditEntity = (typeof AuditEntity)[keyof typeof AuditEntity];

@@ -17,6 +17,7 @@ export const Permission = {
   OrdersRead: 'orders:read',
   OrdersWrite: 'orders:write',
   OrdersReadToday: 'orders:read:today',
+  OrdersPrepare: 'orders:prepare',
   DeliveriesOwn: 'deliveries:own',
   PaymentsRead: 'payments:read',
   PaymentsWrite: 'payments:write',
@@ -50,6 +51,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<UserRole, ReadonlySet<Permission>
     P.OrdersRead,
     P.OrdersWrite,
     P.OrdersReadToday,
+    P.OrdersPrepare,
     P.PaymentsRead,
     P.InventoryRead,
     P.ReportsRead,
@@ -69,7 +71,12 @@ export const ROLE_PERMISSIONS: Readonly<Record<UserRole, ReadonlySet<Permission>
     P.ReportsRead,
     P.ReportsWrite,
   ]),
-  [UserRole.KITCHEN]: new Set([P.OrdersReadToday, P.InventoryRead, P.StockConsume]),
+  [UserRole.KITCHEN]: new Set([
+    P.OrdersReadToday,
+    P.OrdersPrepare,
+    P.InventoryRead,
+    P.StockConsume,
+  ]),
   [UserRole.RIDER]: new Set([P.DeliveriesOwn]),
 };
 

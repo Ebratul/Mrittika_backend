@@ -28,6 +28,10 @@ src/
 │   ├── health/             /health and /health/live
 │   ├── auth/, users/, customers/, audit/      Phase 4
 │   ├── catalog/, menus/, content/, delivery/  Phase 5 public and admin routes
+│   ├── orders/             checkout, pricing, state machine, payments, tracking, kitchen and rider routes
+│   ├── bookings/           event booking requests, quotes, confirmation into an order
+│   ├── notifications/      outbox + BullMQ queue and in-process worker, bn/en templates, SMS / email
+│   ├── documents/          invoice and kitchen ticket PDFs through headless Chromium (ADR 0010)
 │   └── media/              StorageProvider (MinIO / S3 / local disk), uploads and WebP variants (ADR 0009)
 └── generated/prisma/       Prisma client, generated on install (gitignored)
 ```
@@ -131,7 +135,8 @@ logged at debug level in development only.
 once at startup. Every missing or invalid key is listed in one error and the process exits with code 1. An empty
 value (`KEY=`) counts as unset. `NODE_ENV` defaults to `production` when unset. In production the schema
 rejects `SWAGGER_ENABLED=true` and non-https CORS origins; CORS entries must be bare origins everywhere. Media storage keys are optional in development (uploads answer 503) and
-required in production, where the media module refuses to start without them. Code reads values through `AppConfig.get('KEY')`, typed from the schema.
+required in production, where the media module refuses to start without them. Likewise production refuses
+the console SMS and email providers. Code reads values through `AppConfig.get('KEY')`, typed from the schema.
 
 ## OpenAPI
 
