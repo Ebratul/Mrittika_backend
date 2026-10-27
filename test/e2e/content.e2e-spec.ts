@@ -293,6 +293,16 @@ describe('pages, settings and business profile', () => {
     expect(after['payment.bkashNumber']).toBe('01712345678');
   });
 
+  it('answers concurrent reads of the business profile', async () => {
+    const statuses = await Promise.all(
+      ['bn', 'en', 'bn', 'en', 'bn', 'en'].map(
+        async (locale) =>
+          (await request(server()).get('/api/v1/business-profile').query({ locale })).status,
+      ),
+    );
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 200]);
+  });
+
   it('replaces the business profile with validated contact details', async () => {
     const current = (await request(server()).get('/api/v1/business-profile').expect(200))
       .body as Record<string, unknown>;

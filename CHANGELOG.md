@@ -5,6 +5,11 @@ Versions follow [Semantic Versioning](https://semver.org/); v1.0.0 is tagged at 
 
 ## [Unreleased]
 
+### Fixed
+
+- `GET /business-profile` and invoice PDFs no longer fail with a 500 when several requests read the profile at
+  once (Prisma batched them into an `IN` filter, which Boolean fields reject).
+
 ### Added
 
 - Phase 7: inventory items, stock movements (opening, consumption, waste, adjustment; kitchen limited to today's

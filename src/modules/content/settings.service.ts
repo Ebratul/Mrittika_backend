@@ -8,6 +8,7 @@ import { type Locale, pick, pickOptional } from '../../common/i18n/locale.js';
 import { type BusinessProfile, Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditContext } from '../audit/audit-context.js';
+import { findBusinessProfile } from './business-profile.query.js';
 import type { BusinessProfileDto, BusinessProfileWrite } from './content.schemas.js';
 import {
   parseSetting,
@@ -93,14 +94,14 @@ export class SettingsService {
   }
 
   async profile(locale: Locale): Promise<BusinessProfileDto> {
-    const row = await this.prisma.businessProfile.findUnique({ where: { singleton: true } });
+    const row = await findBusinessProfile(this.prisma);
     if (!row)
       throw new AppError(ErrorCode.NOT_FOUND, 'Business profile not set up', HttpStatus.NOT_FOUND);
     return toProfile(row, locale);
   }
 
   async saveProfile(body: BusinessProfileWrite): Promise<BusinessProfileDto> {
-    const before = await this.prisma.businessProfile.findUnique({ where: { singleton: true } });
+    const before = await findBusinessProfile(this.prisma);
     if (before) this.audit.setBefore(toProfile(before, 'bn'));
     const row = await this.prisma.businessProfile.upsert({
       where: { singleton: true },
