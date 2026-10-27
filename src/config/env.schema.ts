@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { normalizeBdPhone } from '../common/phone/bd-phone.js';
+
 const secret = z.string().min(32, 'must be at least 32 characters');
 const duration = z.string().regex(/^\d+[smhd]$/, 'expected a duration such as 15m or 7d');
 const booleanFlag = z.enum(['true', 'false']).transform((value) => value === 'true');
@@ -55,6 +57,21 @@ const envSchema = z
     COOKIE_SECURE: booleanFlag.default(true),
     OTP_PEPPER: secret,
     OTP_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
+    // A number that signs in as a customer with DEMO_CUSTOMER_CODE instead of an SMS code, for demos; both are
+    // refused in production.
+    DEMO_CUSTOMER_PHONE: z
+      .string()
+      .transform((value, context) => {
+        const phone = normalizeBdPhone(value);
+        if (phone) return phone;
+        context.addIssue({ code: 'custom', message: 'must be a Bangladeshi mobile number' });
+        return z.NEVER;
+      })
+      .optional(),
+    DEMO_CUSTOMER_CODE: z
+      .string()
+      .regex(/^\d{6}$/, 'must be 6 digits')
+      .optional(),
     // Only the console provider exists until the SMS gateway is chosen; SmsModule refuses it in production.
     SMS_PROVIDER: z.enum(['console']).default('console'),
     // console logs emails (dev/test); none skips the email channel. Production refuses console.
@@ -96,6 +113,15 @@ const envSchema = z
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV !== 'production') return;
+    for (const key of ['DEMO_CUSTOMER_PHONE', 'DEMO_CUSTOMER_CODE'] as const) {
+      if (env[key]) {
+        context.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'must be empty when NODE_ENV=production',
+        });
+      }
+    }
     if (env.SWAGGER_ENABLED) {
       context.addIssue({
         code: 'custom',

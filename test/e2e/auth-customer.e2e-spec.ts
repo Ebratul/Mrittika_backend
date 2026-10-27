@@ -179,6 +179,50 @@ describe('OTP verify', () => {
   });
 });
 
+describe('demo customer', () => {
+  const DEMO = '01516509402';
+  const DEMO_CODE = '123456';
+  let demoKit: AuthTestKit;
+
+  beforeAll(async () => {
+    demoKit = await createAuthTestApp({
+      env: { DEMO_CUSTOMER_PHONE: DEMO, DEMO_CUSTOMER_CODE: DEMO_CODE },
+    });
+  });
+
+  afterAll(async () => {
+    await demoKit.close();
+  });
+
+  function call(path: 'request' | 'verify', body: object, kitUnderTest: AuthTestKit = demoKit) {
+    return withCsrf(
+      request(kitUnderTest.app.getHttpServer()).post(`/api/v1/auth/customer/otp/${path}`),
+    ).send(body);
+  }
+
+  it('sends no SMS to the demo number and signs it in with the demo code, in any spelling', async () => {
+    await call('request', { phone: '+880 1516-509402' }).expect(202);
+    expect(demoKit.sms.sent).toHaveLength(0);
+    const response = await call('verify', { phone: '+880 1516-509402', code: DEMO_CODE }).expect(
+      200,
+    );
+    expect(response.body).toMatchObject({ expiresIn: 1800, customer: { phone: DEMO } });
+    expect(refreshCookie(response, 'mcs_crt')).toMatch(/^mcs_crt=/);
+    await request(demoKit.app.getHttpServer())
+      .get('/api/v1/customers/me')
+      .set(...bearer((response.body as { accessToken: string }).accessToken))
+      .expect(200);
+  });
+
+  it('refuses a wrong code, the demo code for another number, and the demo code when none is configured', async () => {
+    expect((await call('verify', { phone: DEMO, code: '654321' }).expect(401)).body).toMatchObject({
+      code: 'INVALID_OTP',
+    });
+    await call('verify', { phone: uniquePhone(), code: DEMO_CODE }).expect(401);
+    await call('verify', { phone: DEMO, code: DEMO_CODE }, kit).expect(401);
+  });
+});
+
 describe('customer sessions', () => {
   it('refreshes with the customer cookie, and a staff token cannot read customer routes', async () => {
     const phone = uniquePhone();

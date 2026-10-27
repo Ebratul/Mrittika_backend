@@ -58,6 +58,7 @@ export class CustomerOtpService {
    * silent so nothing about a phone number can be learned. Only the per-IP limit is reported (429).
    */
   async request(phone: string, meta: ClientMeta): Promise<void> {
+    if (this.isDemoPhone(phone)) return;
     const ipHash = this.hmac(meta.ip ?? 'unknown');
     const network = await this.windows.tryHit(`otp:ip:${ipHash}`, HOUR_MS, OTP_LIMITS.perIpPerHour);
     if (!network.allowed) {
@@ -130,6 +131,11 @@ export class CustomerOtpService {
 
   async verify(phone: string, code: string, meta: ClientMeta): Promise<CustomerSession> {
     const now = this.clock.now();
+    if (this.isDemoPhone(phone)) {
+      if (!this.isDemoCode(code)) throw invalidOtp();
+      this.logger.warn({ to: maskPhone(phone) }, 'Demo customer signed in with the demo code');
+      return this.signIn(phone, now, meta);
+    }
     const otp = await this.prisma.otpCode.findFirst({
       where: { phone, purpose: OtpPurpose.LOGIN, consumedAt: null, expiresAt: { gt: now } },
       orderBy: { createdAt: 'desc' },
@@ -152,7 +158,26 @@ export class CustomerOtpService {
       data: { consumedAt: now },
     });
     if (consumed.count === 0) throw invalidOtp();
+    return this.signIn(phone, now, meta);
+  }
 
+  /**
+   * The demo number from DEMO_CUSTOMER_PHONE signs in with DEMO_CUSTOMER_CODE and never gets an SMS (development
+   * and test only; the env schema refuses both in production).
+   */
+  private isDemoPhone(phone: string): boolean {
+    const demo = this.config.get('DEMO_CUSTOMER_PHONE');
+    return (
+      !this.config.isProduction && Boolean(this.config.get('DEMO_CUSTOMER_CODE')) && phone === demo
+    );
+  }
+
+  private isDemoCode(code: string): boolean {
+    const expected = this.config.get('DEMO_CUSTOMER_CODE') ?? '';
+    return safeEqualHex(this.hmac(code), this.hmac(expected));
+  }
+
+  private async signIn(phone: string, now: Date, meta: ClientMeta): Promise<CustomerSession> {
     const customer = await this.prisma.customer.upsert({
       where: { phone },
       create: { phone, lastLoginAt: now },
