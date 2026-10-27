@@ -139,6 +139,31 @@ describe('parseEnv', () => {
     ]);
   });
 
+  it('normalises the demo customer number, and refuses it in production', () => {
+    expect(
+      parseEnv({ ...DEVELOPMENT, DEMO_CUSTOMER_PHONE: '+880 1516-509402' }).DEMO_CUSTOMER_PHONE,
+    ).toBe('01516509402');
+    expect(parseEnv(DEVELOPMENT).DEMO_CUSTOMER_PHONE).toBeUndefined();
+    expect(problemsOf({ ...DEVELOPMENT, DEMO_CUSTOMER_PHONE: '12345' })).toEqual([
+      'DEMO_CUSTOMER_PHONE: must be a Bangladeshi mobile number',
+    ]);
+    expect(
+      problemsOf({ ...REQUIRED, NODE_ENV: 'production', DEMO_CUSTOMER_PHONE: '01516509402' }),
+    ).toContain('DEMO_CUSTOMER_PHONE: must be empty when NODE_ENV=production');
+  });
+
+  it('accepts a 6-digit demo code, and refuses it in production', () => {
+    expect(parseEnv({ ...DEVELOPMENT, DEMO_CUSTOMER_CODE: '123456' }).DEMO_CUSTOMER_CODE).toBe(
+      '123456',
+    );
+    expect(problemsOf({ ...DEVELOPMENT, DEMO_CUSTOMER_CODE: '12345678' })).toEqual([
+      'DEMO_CUSTOMER_CODE: must be 6 digits',
+    ]);
+    expect(
+      problemsOf({ ...REQUIRED, NODE_ENV: 'production', DEMO_CUSTOMER_CODE: '123456' }),
+    ).toContain('DEMO_CUSTOMER_CODE: must be empty when NODE_ENV=production');
+  });
+
   it('puts the full list in the error message', () => {
     expect(() => parseEnv({})).toThrow(
       /Invalid environment:\n {2}- DATABASE_URL: .+\n {2}- REDIS_URL: /,

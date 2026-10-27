@@ -19,6 +19,12 @@ accounts and admin resets get a 16-character temporary password, shown once; the
 single-use; a new request invalidates earlier codes. Codes go straight to the SMS provider and never through
 the `Notification` outbox.
 
+**Demo customer.** In development and test, `DEMO_CUSTOMER_PHONE` names one number that receives no SMS and
+signs in through the normal `POST /auth/customer/otp/verify` with the fixed `DEMO_CUSTOMER_CODE` (compared in
+constant time; CSRF-protected and throttled like any verify). A wrong code, or the demo code for any other number,
+gets the usual `401 INVALID_OTP`; each demo sign-in is logged at warn level, and the API refuses to start in
+production while either variable is set.
+
 ## Tokens
 
 | Token            | Format                                                                   | Lifetime                                     | Where                                                   |
