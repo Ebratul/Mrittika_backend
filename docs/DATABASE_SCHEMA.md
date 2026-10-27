@@ -24,16 +24,17 @@ Prisma files are the source of truth; `test/e2e/database.e2e-spec.ts` fails when
 
 ## Migrations
 
-| Migration                          | What it does                                                                                                                                    |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `20261027051431_init_schema`       | All 42 tables, 19 enums, foreign keys, unique and B-tree indexes, partial unique indexes                                                        |
-| `20261027051433_search_trgm`       | `CREATE EXTENSION pg_trgm`; GIN trigram indexes on `Product.nameBn`, `Product.nameEn`, `Customer.phone` (Phase 5 search)                        |
-| `20261027051500_check_constraints` | Hand-written check constraints (below)                                                                                                          |
-| `20261027062553_auth_hardening`    | Phase 4: token versions, login backoff fields, temporary passwords, customer sessions and blocking (`RefreshSubject`), OTP IP hash; four checks |
-| `20261027075225_catalog_listing`   | Phase 5: `Product.priceFrom` (lowest live variant price or `basePrice`), its index, a backfill and `Product_priceFrom_check`                    |
-| `20261027081009_media_storage`     | Phase 5: images store a storage key and size instead of a Cloudinary id and URL (ADR 0009); three checks                                        |
-| `20261027092313_orders_checkout`   | Phase 6: `PaymentIntent`, `Order.paymentIntent`/`paymentTrxId`, booking contact snapshot, quote note and lifecycle timestamps; two checks       |
-| `20261027093000_order_locale`      | Phase 6: `Locale` enum; `Order.locale`, `EventBooking.locale` (language of the customer's messages)                                             |
+| Migration                          | What it does                                                                                                                                                                                  |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20261027051431_init_schema`       | All 42 tables, 19 enums, foreign keys, unique and B-tree indexes, partial unique indexes                                                                                                      |
+| `20261027051433_search_trgm`       | `CREATE EXTENSION pg_trgm`; GIN trigram indexes on `Product.nameBn`, `Product.nameEn`, `Customer.phone` (Phase 5 search)                                                                      |
+| `20261027051500_check_constraints` | Hand-written check constraints (below)                                                                                                                                                        |
+| `20261027062553_auth_hardening`    | Phase 4: token versions, login backoff fields, temporary passwords, customer sessions and blocking (`RefreshSubject`), OTP IP hash; four checks                                               |
+| `20261027075225_catalog_listing`   | Phase 5: `Product.priceFrom` (lowest live variant price or `basePrice`), its index, a backfill and `Product_priceFrom_check`                                                                  |
+| `20261027081009_media_storage`     | Phase 5: images store a storage key and size instead of a Cloudinary id and URL (ADR 0009); three checks                                                                                      |
+| `20261027092313_orders_checkout`   | Phase 6: `PaymentIntent`, `Order.paymentIntent`/`paymentTrxId`, booking contact snapshot, quote note and lifecycle timestamps; two checks                                                     |
+| `20261027093000_order_locale`      | Phase 6: `Locale` enum; `Order.locale`, `EventBooking.locale` (language of the customer's messages)                                                                                           |
+| `20261027125849_phase15_indexes`   | Phase 15: `Order(status, createdAt DESC)`, `AuditLog(action, createdAt DESC)`, trigram GIN on `Order.orderNo/contactPhone/contactName` and `Customer.name` ([performance.md](performance.md)) |
 
 The trigram indexes are declared in the schema (`@@index([nameBn(ops: raw("gin_trgm_ops"))], type: Gin)`), so
 `prisma migrate dev` does not try to drop them. Prisma does not track check constraints, so later migrations
@@ -183,8 +184,10 @@ keyed by delivery day), `Payment.receivedAt`, `Expense.date`, `Expense(categoryI
 `Purchase(category, date)`, `StockMovement(itemId, date)`, `StockMovement(date, type)`, `RiderPayout(riderId,
 date)`, `SupplierPayment(supplierId, date)`, `EventBooking.status`, `EventBooking.eventDate`, `Review(isApproved,
 createdAt)`, `Notification(status, createdAt)`, `AuditLog(entity, entityId)`, `AuditLog.createdAt`,
-`OtpCode(phone, purpose, createdAt)`, `Product.priceFrom` (price filter and sort), plus one per foreign key. Trigram GIN: `Product.nameBn`, `Product.nameEn`,
-`Customer.phone`.
+`OtpCode(phone, purpose, createdAt)`, `Product.priceFrom` (price filter and sort), `Order(status, createdAt DESC)`,
+`AuditLog(action, createdAt DESC)`, plus one per foreign key. Trigram GIN: `Product.nameBn`, `Product.nameEn`,
+`Customer.phone`, `Customer.name`, `Order.orderNo`, `Order.contactPhone`, `Order.contactName`. Measurements:
+[performance.md](performance.md).
 
 ## Soft delete
 

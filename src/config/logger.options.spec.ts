@@ -57,16 +57,40 @@ describe('loggerOptions', () => {
     const logger = pino({ redact: httpOptions().redact }, sink);
 
     logger.info(
-      { password: 'p1', body: { otp: '123456', refreshToken: 'r1', phone: '01712345678' } },
+      {
+        password: 'p1',
+        phone: '01712345678',
+        to: '017****5678',
+        body: { otp: '123456', refreshToken: 'r1', contactPhone: '01712345678', name: 'Rahim' },
+        err: {
+          headers: {
+            authorization: 'Bearer a',
+            cookie: 'mcs_rt=b',
+            'set-cookie': 'c',
+            accept: '*/*',
+          },
+        },
+      },
       'x',
     );
 
     const entry = JSON.parse(lines[0] ?? '{}') as Record<string, unknown>;
     expect(entry.password).toBe('[redacted]');
+    expect(entry.phone).toBe('[redacted]');
+    expect(entry.to).toBe('017****5678');
     expect(entry.body).toEqual({
       otp: '[redacted]',
       refreshToken: '[redacted]',
-      phone: '01712345678',
+      contactPhone: '[redacted]',
+      name: 'Rahim',
+    });
+    expect(entry.err).toEqual({
+      headers: {
+        authorization: '[redacted]',
+        cookie: '[redacted]',
+        'set-cookie': '[redacted]',
+        accept: '*/*',
+      },
     });
   });
 });

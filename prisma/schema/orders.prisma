@@ -97,10 +97,16 @@ model Order {
   @@index([riderId])
   @@index([createdById])
   @@index([status])
+  // The admin list filters by status and shows the newest first.
+  @@index([status, createdAt(sort: Desc)])
   @@index([createdAt])
   @@index([scheduledAt])
   // The cash book and daily accounts are keyed by delivery day.
   @@index([deliveredAt])
+  // Admin search matches a fragment of the order number, phone or name (contains / ILIKE).
+  @@index([orderNo(ops: raw("gin_trgm_ops"))], type: Gin, map: "Order_orderNo_trgm_idx")
+  @@index([contactPhone(ops: raw("gin_trgm_ops"))], type: Gin, map: "Order_contactPhone_trgm_idx")
+  @@index([contactName(ops: raw("gin_trgm_ops"))], type: Gin, map: "Order_contactName_trgm_idx")
 }
 
 /// Names, labels and prices are snapshots taken at checkout; the catalog links are kept for reports and

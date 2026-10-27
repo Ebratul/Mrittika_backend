@@ -66,6 +66,7 @@ describe('migrations', () => {
       'orders_checkout',
       'order_locale',
       'customer_wishlist',
+      'phase15_indexes',
     ]);
     expect(migrations.every((m) => m.finished)).toBe(true);
   });
@@ -100,7 +101,11 @@ describe('migrations', () => {
       SELECT indexname FROM pg_indexes
       WHERE schemaname = 'public' AND indexdef LIKE '%USING gin%gin_trgm_ops%' ORDER BY indexname`;
     expect(indexes.map((i) => i.indexname)).toEqual([
+      'Customer_name_trgm_idx',
       'Customer_phone_trgm_idx',
+      'Order_contactName_trgm_idx',
+      'Order_contactPhone_trgm_idx',
+      'Order_orderNo_trgm_idx',
       'Product_nameBn_trgm_idx',
       'Product_nameEn_trgm_idx',
     ]);

@@ -87,7 +87,15 @@ export class OrdersService {
       this.prisma.order.findMany({
         where,
         include: LIST_INCLUDE,
-        orderBy: [{ [query.dateField]: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
+        // createdAt is never null; ordering it without NULLS LAST lets Postgres walk (status, createdAt).
+        orderBy:
+          query.dateField === 'createdAt'
+            ? [{ createdAt: 'desc' }, { id: 'desc' }]
+            : [
+                { [query.dateField]: { sort: 'desc', nulls: 'last' } },
+                { createdAt: 'desc' },
+                { id: 'desc' },
+              ],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),

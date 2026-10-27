@@ -33,13 +33,15 @@ services:
 
   # Self-hosted image storage (ADR 0009). Chainguard's build of MinIO, pinned by digest: MinIO no longer
   # publishes community images on Docker Hub. The API creates the bucket and its read policy on startup.
+  # MINIO_ROOT_USER/PASSWORD default to the API's keys for development; set them separately and
+  # minio-init gives the API a user limited to the media bucket (docs/SECURITY.md).
   minio:
     image: cgr.dev/chainguard/minio@sha256:a1d2b3516a41296510f7fb49184c18b88287fa8f35cf3ce5c047289053b94964
     # The web console is development-only (docker-compose.override.yml).
     command: ['server', '/data']
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}}
     ports:
       - '127.0.0.1:${MINIO_PORT:-9010}:9000'
     volumes:
@@ -49,6 +51,23 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Creates the bucket and the API's MinIO user, then exits. Runs again on every `up`; each step is idempotent.
+  minio-init:
+    image: cgr.dev/chainguard/minio@sha256:a1d2b3516a41296510f7fb49184c18b88287fa8f35cf3ce5c047289053b94964
+    entrypoint: ['/bin/sh', '/minio-init.sh']
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-${S3_ACCESS_KEY}}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-${S3_SECRET_KEY}}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET:-mrittika-media}
+    volumes:
+      - ./docker/minio-init.sh:/minio-init.sh:ro
+    depends_on:
+      minio:
+        condition: service_healthy
+    restart: 'no'
 
   # `pnpm docker:up` starts only postgres, redis and minio for `pnpm dev`; `docker compose up` adds this.
   api:
@@ -73,8 +92,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio:
-        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
 
 volumes:
   pgdata:

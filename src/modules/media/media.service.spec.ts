@@ -1,9 +1,9 @@
 import sharp from 'sharp';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { stubLogger } from '../../../test/support/unit.js';
 import { detectImageFormat } from './image-format.js';
-import { MediaService } from './media.service.js';
+import { MAX_PARALLEL_DECODES, MAX_WAITING_DECODES, MediaService } from './media.service.js';
 import type { StorageProvider } from './storage.provider.js';
 
 class MemoryStorage implements StorageProvider {
@@ -193,5 +193,46 @@ describe('MediaService.saveOrDiscard', () => {
     await expect(media.saveOrDiscard(stored, () => Promise.resolve('saved'))).resolves.toBe(
       'saved',
     );
+  });
+});
+
+/** Holds every write until released, so uploads pile up inside the service. */
+class StalledStorage extends MemoryStorage {
+  writes = 0;
+  private readonly held: (() => void)[] = [];
+  override put(key: string, body: Buffer): Promise<void> {
+    this.writes += 1;
+    return new Promise<void>((resolve) => this.held.push(resolve)).then(() => super.put(key, body));
+  }
+  releaseAll(): void {
+    for (const resume of this.held.splice(0)) resume();
+  }
+}
+
+describe('MediaService upload concurrency', () => {
+  it('processes two images at a time, queues a few and refuses the rest with 503', async () => {
+    const storage = new StalledStorage();
+    const media = service(storage);
+    const buffer = await sharp({
+      create: { width: 50, height: 50, channels: 3, background: '#b5653a' },
+    })
+      .jpeg()
+      .toBuffer();
+    const upload = () => media.store({ buffer, size: buffer.length }, 'gallery', 'a1');
+    const accepted = Array.from({ length: MAX_PARALLEL_DECODES + MAX_WAITING_DECODES }, upload);
+    await expect(upload()).rejects.toMatchObject({
+      code: 'SERVICE_UNAVAILABLE',
+      headers: { 'Retry-After': '5' },
+    });
+    await vi.waitFor(() => {
+      expect(storage.writes).toBe(MAX_PARALLEL_DECODES);
+    });
+    // Release writes until the queue drains; each finished image lets the next one in.
+    const done = Promise.all(accepted);
+    while (storage.objects.size < accepted.length * 3) {
+      storage.releaseAll();
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    await expect(done).resolves.toHaveLength(accepted.length);
   });
 });

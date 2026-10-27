@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import { type Browser, chromium } from 'playwright-core';
 
+import { ConcurrencyLimiter } from '../../common/concurrency/concurrency-limiter.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { AppConfig } from '../../config/app-config.js';
@@ -22,8 +23,10 @@ function unavailable(message: string): AppError {
 @Injectable()
 export class PdfRenderer implements OnApplicationShutdown {
   private browser: Promise<Browser> | null = null;
-  private active = 0;
-  private readonly waiting: (() => void)[] = [];
+  // Each tab costs tens of megabytes; beyond the waiting room more requests only hold memory.
+  private readonly renders = new ConcurrencyLimiter(MAX_PARALLEL_RENDERS, MAX_WAITING_RENDERS, () =>
+    unavailable('Too many documents at once; try again shortly'),
+  );
 
   constructor(private readonly config: AppConfig) {}
 
@@ -47,42 +50,26 @@ export class PdfRenderer implements OnApplicationShutdown {
     return this.browser;
   }
 
-  /** Each tab costs tens of megabytes; documents beyond the limit wait their turn. */
-  private async slot(): Promise<() => void> {
-    if (this.active >= MAX_PARALLEL_RENDERS) {
-      // Beyond this many waiting, more requests only hold memory; ask the caller to come back.
-      if (this.waiting.length >= MAX_WAITING_RENDERS)
-        throw unavailable('Too many documents at once; try again shortly');
-      await new Promise<void>((resolve) => this.waiting.push(resolve));
-    }
-    this.active += 1;
-    return () => {
-      this.active -= 1;
-      this.waiting.shift()?.();
-    };
-  }
-
   async render(html: string): Promise<Buffer> {
     if (this.config.get('PDF_RENDERER') === 'disabled')
       throw unavailable('PDF documents are switched off');
-    const release = await this.slot();
-    try {
-      const browser = await this.launch();
-      const context = await browser.newContext({ javaScriptEnabled: false, offline: true });
+    return this.renders.run(async () => {
       try {
-        const page = await context.newPage();
-        page.setDefaultTimeout(RENDER_TIMEOUT_MS);
-        await page.setContent(html, { waitUntil: 'load' });
-        await page.evaluate(() => document.fonts.ready).catch(() => undefined);
-        return await page.pdf({ preferCSSPageSize: true, printBackground: true });
-      } finally {
-        await context.close().catch(() => undefined);
+        const browser = await this.launch();
+        const context = await browser.newContext({ javaScriptEnabled: false, offline: true });
+        try {
+          const page = await context.newPage();
+          page.setDefaultTimeout(RENDER_TIMEOUT_MS);
+          await page.setContent(html, { waitUntil: 'load' });
+          await page.evaluate(() => document.fonts.ready).catch(() => undefined);
+          return await page.pdf({ preferCSSPageSize: true, printBackground: true });
+        } finally {
+          await context.close().catch(() => undefined);
+        }
+      } catch {
+        throw unavailable('The document could not be rendered; try again');
       }
-    } catch {
-      throw unavailable('The document could not be rendered; try again');
-    } finally {
-      release();
-    }
+    });
   }
 
   async onApplicationShutdown(): Promise<void> {

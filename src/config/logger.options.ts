@@ -3,10 +3,31 @@ import type { Params } from 'nestjs-pino';
 import { REQUEST_ID_HEADER } from '../common/middleware/request-id.middleware.js';
 import type { AppConfig } from './app-config.js';
 
-const SENSITIVE_KEYS = ['password', 'token', 'accessToken', 'refreshToken', 'secret', 'otp'];
+// Code masks phone numbers before logging (`to: 017****5678`); a raw `phone` field reaching a log is a
+// mistake, so it is redacted rather than trusted. Headers are not serialised, but a library error may carry
+// the request it made.
+const SENSITIVE_KEYS = [
+  'password',
+  'passwordHash',
+  'token',
+  'tokenHash',
+  'accessToken',
+  'refreshToken',
+  'secret',
+  'otp',
+  'codeHash',
+  'phone',
+  'contactPhone',
+  'authorization',
+  'cookie',
+  '["set-cookie"]',
+];
 
-// pino matches exact paths; cover each key at the top level and one level down (e.g. body.password).
-const REDACTED_PATHS = SENSITIVE_KEYS.flatMap((key) => [key, `*.${key}`]);
+// pino matches exact paths; cover each key at the top level, one level down (e.g. body.password) and in a
+// headers object one level down (err.headers.authorization).
+const REDACTED_PATHS = SENSITIVE_KEYS.flatMap((key) =>
+  key.startsWith('[') ? [`*${key}`, `*.headers${key}`] : [key, `*.${key}`, `*.headers.${key}`],
+);
 
 function healthPaths(prefix: string): ReadonlySet<string> {
   return new Set([`/${prefix}/v1/health`, `/${prefix}/v1/health/live`]);

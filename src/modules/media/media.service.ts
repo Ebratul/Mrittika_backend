@@ -4,6 +4,7 @@ import { HttpStatus, Inject, Injectable, type OnApplicationBootstrap } from '@ne
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import sharp, { type Sharp } from 'sharp';
 
+import { ConcurrencyLimiter } from '../../common/concurrency/concurrency-limiter.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { detectImageFormat } from './image-format.js';
@@ -20,6 +21,11 @@ export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 // Guards sharp against decompression bombs: a 5 MB file may still claim enormous dimensions.
 const MAX_INPUT_PIXELS = 40_000_000;
 const WEBP_QUALITY = 80;
+// A 40-megapixel decode holds about 160 MB of pixels; two at a time keep a small VPS out of swap. The admin
+// uploads a handful of photos at once, so a short queue absorbs that and anything beyond it is refused.
+export const MAX_PARALLEL_DECODES = 2;
+export const MAX_WAITING_DECODES = 8;
+const BUSY_RETRY_SECONDS = 5;
 
 export type MediaFolder = 'products' | 'gallery' | 'hero';
 
@@ -43,6 +49,16 @@ function notConfigured(): AppError {
   );
 }
 
+function busy(): AppError {
+  return new AppError(
+    ErrorCode.SERVICE_UNAVAILABLE,
+    'Too many images are being processed; try again shortly',
+    HttpStatus.SERVICE_UNAVAILABLE,
+    undefined,
+    { 'Retry-After': String(BUSY_RETRY_SECONDS) },
+  );
+}
+
 function unsupported(message = 'Images must be jpg, png or webp'): AppError {
   return new AppError(ErrorCode.UNPROCESSABLE, message, HttpStatus.UNPROCESSABLE_ENTITY);
 }
@@ -53,6 +69,12 @@ function unsupported(message = 'Images must be jpg, png or webp'): AppError {
  */
 @Injectable()
 export class MediaService implements OnApplicationBootstrap {
+  private readonly decodes = new ConcurrencyLimiter(
+    MAX_PARALLEL_DECODES,
+    MAX_WAITING_DECODES,
+    busy,
+  );
+
   constructor(
     @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
     @InjectPinoLogger(MediaService.name) private readonly logger: PinoLogger,
@@ -94,10 +116,18 @@ export class MediaService implements OnApplicationBootstrap {
       );
     }
     if (!detectImageFormat(file.buffer)) throw unsupported();
+    const { buffer } = file;
+    return this.decodes.run(() => this.storeVariants(buffer, folder, ownerId));
+  }
 
+  private async storeVariants(
+    buffer: Buffer,
+    folder: MediaFolder,
+    ownerId: string | undefined,
+  ): Promise<StoredImage> {
     let base: Sharp;
     try {
-      base = sharp(file.buffer, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' }).rotate();
+      base = sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' }).rotate();
       await base.metadata();
     } catch {
       throw unsupported('The image could not be read');

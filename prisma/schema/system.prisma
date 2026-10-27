@@ -31,6 +31,8 @@ model AuditLog {
   @@index([entity, entityId])
   @@index([actorId])
   @@index([createdAt])
+  // The audit screen filters by action (sign-in failures, refresh reuse), newest first.
+  @@index([action, createdAt(sort: Desc)])
 }
 
 /// Outbox for SMS, WhatsApp and email, drained by a queue worker. Staff can read it and it is kept in

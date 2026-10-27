@@ -111,6 +111,7 @@ model Customer {
   wishlistItems CustomerWishlistItem[] @relation("CustomerWishlistItems")
 
   @@index([phone(ops: raw("gin_trgm_ops"))], type: Gin, map: "Customer_phone_trgm_idx")
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Customer_name_trgm_idx")
 }
 
 model CustomerAddress {

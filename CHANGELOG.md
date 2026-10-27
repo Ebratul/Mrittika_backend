@@ -5,6 +5,27 @@ Versions follow [Semantic Versioning](https://semver.org/); v1.0.0 is tagged at 
 
 ## [Unreleased]
 
+### Security
+
+- Phase 15: release audit over the OWASP API Top 10 (status table in `docs/SECURITY.md`). Image uploads decode
+  at most two at a time per process with eight waiting, then answer 503 with `Retry-After`; PDF rendering
+  shares the limiter. Log redaction also covers phones, hashes, cookies and authorization headers.
+- Phase 15: the API signs MinIO requests as its own bucket-scoped user, created by the `minio-init` compose
+  service; MinIO's root user stays in `minio.env` in production.
+
+### Performance
+
+- Phase 15: trigram indexes for admin order search (number, phone, name) and customer names,
+  `Order(status, createdAt)` and `AuditLog(action, createdAt)`; plans before and after in `docs/performance.md`.
+
+### Operations
+
+- Phase 15: `release.yml` builds the image on `v*` tags and pushes it to GHCR (version, major.minor, latest).
+- Phase 15: `scripts/backup.sh` (pg_dump + media bucket mirror into dated folders, checksums, retention) and
+  `scripts/restore.sh`, tested by a full restore.
+- Phase 15: `docker-compose.prod.yml` (api, postgres, redis, minio, frontend, nginx, certbot), the Nginx config
+  for mrittikacateringservice.com, api. and media., and `docs/deployment.md`.
+
 ### Fixed
 
 - `GET /business-profile` and invoice PDFs no longer fail with a 500 when several requests read the profile at
