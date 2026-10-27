@@ -1,0 +1,97 @@
+import { z } from 'zod';
+
+const secret = z.string().min(32, 'must be at least 32 characters');
+const duration = z.string().regex(/^\d+[smhd]$/, 'expected a duration such as 15m or 7d');
+const booleanFlag = z.enum(['true', 'false']).transform((value) => value === 'true');
+const commaList = z.string().transform((value) =>
+  value
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0),
+);
+
+// A browser sends `Origin: https://example.com`; anything with a path or trailing slash never matches.
+const bareOrigin = z
+  .url({ protocol: /^https?$/ })
+  .refine((value) => URL.canParse(value) && new URL(value).origin === value, {
+    error: 'must be a bare origin such as https://example.com (no path or trailing slash)',
+  });
+
+// Express `trust proxy`: false, a hop count, or a comma list of proxy addresses or subnets.
+const trustProxy = z
+  .string()
+  .regex(
+    /^(false|\d+|[0-9A-Za-z.:/, ]+)$/,
+    'expected false, a hop count or a list of proxy addresses',
+  )
+  .transform((value): false | number | string => {
+    if (value === 'false') return false;
+    return /^\d+$/.test(value) ? Number(value) : value;
+  });
+
+const envSchema = z
+  .object({
+    // Unset means production, so a forgotten variable never switches on development behaviour.
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('production'),
+    PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
+    API_PREFIX: z
+      .string()
+      .regex(/^[a-z0-9-]+$/, 'lowercase letters, digits and dashes only')
+      .default('api'),
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, error: 'must be a postgresql:// URL' }),
+    REDIS_URL: z.url({ protocol: /^rediss?$/, error: 'must be a redis:// or rediss:// URL' }),
+    CORS_ORIGINS: commaList.pipe(z.array(bareOrigin)).default([]),
+    TRUST_PROXY: trustProxy.default(false),
+    JWT_ACCESS_SECRET: secret.optional(),
+    JWT_REFRESH_SECRET: secret.optional(),
+    JWT_ACCESS_TTL: duration.optional(),
+    JWT_REFRESH_TTL: duration.optional(),
+    CLOUDINARY_CLOUD_NAME: z.string().optional(),
+    CLOUDINARY_API_KEY: z.string().optional(),
+    CLOUDINARY_API_SECRET: z.string().optional(),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+    THROTTLE_TTL: z.coerce.number().int().positive().default(60_000),
+    THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
+    SWAGGER_ENABLED: booleanFlag.default(false),
+    REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
+  })
+  .superRefine((env, context) => {
+    if (env.NODE_ENV !== 'production') return;
+    if (env.SWAGGER_ENABLED) {
+      context.addIssue({
+        code: 'custom',
+        path: ['SWAGGER_ENABLED'],
+        message: 'must be false when NODE_ENV=production',
+      });
+    }
+    env.CORS_ORIGINS.forEach((origin, index) => {
+      if (!origin.startsWith('https://')) {
+        context.addIssue({
+          code: 'custom',
+          path: ['CORS_ORIGINS', index],
+          message: 'must use https when NODE_ENV=production',
+        });
+      }
+    });
+  });
+
+export type Env = z.infer<typeof envSchema>;
+
+export class EnvValidationError extends Error {
+  constructor(readonly problems: readonly string[]) {
+    super(`Invalid environment:\n${problems.map((problem) => `  - ${problem}`).join('\n')}`);
+    this.name = 'EnvValidationError';
+  }
+}
+
+export function parseEnv(source: NodeJS.ProcessEnv): Env {
+  // `KEY=` in an .env file means "not set", not "set to an empty string".
+  const present = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ''));
+  const result = envSchema.safeParse(present);
+  if (result.success) return result.data;
+  throw new EnvValidationError(
+    result.error.issues.map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`),
+  );
+}

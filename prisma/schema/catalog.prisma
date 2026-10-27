@@ -1,0 +1,132 @@
+// ─── Catalog: categories, products, dala variants, images, dala contents ──────────────────────────────
+
+enum CategoryType {
+  DALA
+  A_LA_CARTE
+  SEASONAL
+  PROGRAM
+  SET
+}
+
+enum ProductKind {
+  DALA
+  ITEM
+  COMBO
+}
+
+enum StockStatus {
+  IN_STOCK
+  OUT_OF_STOCK
+  PREORDER
+}
+
+model Category {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  nameBn    String
+  nameEn    String?
+  slug      String       @unique
+  type      CategoryType
+  iconUrl   String?
+  imageUrl  String?
+  sortOrder Int          @default(0)
+  isActive  Boolean      @default(true)
+  parentId  String?      @db.Uuid
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime?    @db.Timestamptz(3)
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children Category[] @relation("CategoryTree")
+  products Product[]  @relation("CategoryProducts")
+
+  @@index([parentId])
+  @@index([type, sortOrder])
+}
+
+/// A dala has variants and no basePrice; items and combos have a basePrice and no variants.
+model Product {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  categoryId     String      @db.Uuid
+  kind           ProductKind
+  nameBn         String
+  nameEn         String?
+  slug           String      @unique
+  descriptionBn  String?
+  descriptionEn  String?
+  basePrice      Decimal?    @db.Decimal(12, 2)
+  compareAtPrice Decimal?    @db.Decimal(12, 2)
+  stockStatus    StockStatus @default(IN_STOCK)
+  isHot          Boolean     @default(false)
+  isFeatured     Boolean     @default(false)
+  isActive       Boolean     @default(true)
+  sortOrder      Int         @default(0)
+  minLeadHours   Int?
+  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
+  deletedAt      DateTime?   @db.Timestamptz(3)
+
+  category   Category         @relation("CategoryProducts", fields: [categoryId], references: [id], onDelete: Restrict)
+  variants   ProductVariant[] @relation("ProductVariants")
+  images     ProductImage[]   @relation("ProductImages")
+  components DalaComponent[]  @relation("ProductComponents")
+  orderItems OrderItem[]      @relation("ProductOrderItems")
+
+  @@index([categoryId, sortOrder])
+  @@index([kind])
+  @@index([nameBn(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_nameBn_trgm_idx")
+  @@index([nameEn(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_nameEn_trgm_idx")
+}
+
+/// Person-count variant of a dala. persons is one of 2, 3, 4, 6, 8, 10 (check constraint).
+model ProductVariant {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  productId String    @db.Uuid
+  persons   Int
+  labelBn   String
+  labelEn   String?
+  price     Decimal   @db.Decimal(12, 2)
+  sku       String    @unique
+  isActive  Boolean   @default(true)
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  product    Product     @relation("ProductVariants", fields: [productId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[] @relation("VariantOrderItems")
+
+  @@unique([productId, persons])
+}
+
+model ProductImage {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  productId String    @db.Uuid
+  url       String
+  /// Cloudinary public id, needed to delete the asset.
+  publicId  String
+  alt       String?
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  product Product @relation("ProductImages", fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+}
+
+/// What a dala contains, shown on the product page. Edited as a list with its product.
+model DalaComponent {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  productId    String   @db.Uuid
+  nameBn       String
+  nameEn       String?
+  quantityText String?
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  product Product @relation("ProductComponents", fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+}

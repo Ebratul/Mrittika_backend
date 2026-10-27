@@ -1,0 +1,102 @@
+// ─── Delivery and events: zones, riders, rider payouts, event bookings ────────────────────────────────
+
+enum EventType {
+  WEDDING
+  AKIKA
+  GAYE_HOLUD
+  MILAD
+  CORPORATE
+  FAMILY
+  OTHER
+}
+
+enum BookingStatus {
+  REQUESTED
+  QUOTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+/// suggestedCharge is only a hint for the admin; the order's deliveryCharge is set by hand.
+model DeliveryZone {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  slug            String    @unique
+  nameBn          String
+  nameEn          String?
+  suggestedCharge Decimal   @db.Decimal(12, 2)
+  isActive        Boolean   @default(true)
+  sortOrder       Int       @default(0)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt       DateTime? @db.Timestamptz(3)
+
+  addresses CustomerAddress[] @relation("ZoneAddresses")
+  orders    Order[]           @relation("ZoneOrders")
+}
+
+model Rider {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  name      String
+  phone     String?   @unique
+  isActive  Boolean   @default(true)
+  notes     String?
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  user    User?         @relation("UserRider")
+  orders  Order[]       @relation("RiderOrders")
+  payouts RiderPayout[] @relation("RiderPayouts")
+}
+
+/// The cash book's "Raidar" column.
+model RiderPayout {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  riderId     String    @db.Uuid
+  date        DateTime  @db.Date
+  amount      Decimal   @db.Decimal(12, 2)
+  note        String?
+  orderId     String?   @db.Uuid
+  createdById String?   @db.Uuid
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime? @db.Timestamptz(3)
+
+  rider     Rider  @relation("RiderPayouts", fields: [riderId], references: [id], onDelete: Restrict)
+  order     Order? @relation("OrderRiderPayouts", fields: [orderId], references: [id], onDelete: SetNull)
+  createdBy User?  @relation("RiderPayoutCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([riderId, date])
+  @@index([date])
+  @@index([orderId])
+  @@index([createdById])
+}
+
+/// Program-menu booking. REQUESTED → QUOTED → CONFIRMED → COMPLETED, or CANCELLED from any open state.
+/// A confirmed booking becomes an Order (Order.eventBookingId).
+model EventBooking {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  customerId    String        @db.Uuid
+  eventType     EventType
+  eventDate     DateTime      @db.Timestamptz(3)
+  guests        Int
+  venue         String
+  programMenuId String?       @db.Uuid
+  notes         String?
+  quotedAmount  Decimal?      @db.Decimal(12, 2)
+  advanceAmount Decimal?      @db.Decimal(12, 2)
+  status        BookingStatus @default(REQUESTED)
+  cancelReason  String?
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+
+  customer    Customer     @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: Restrict)
+  programMenu ProgramMenu? @relation("ProgramMenuBookings", fields: [programMenuId], references: [id], onDelete: SetNull)
+  order       Order?       @relation("BookingOrder")
+
+  @@index([customerId])
+  @@index([programMenuId])
+  @@index([status])
+  @@index([eventDate])
+}

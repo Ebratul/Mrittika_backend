@@ -1,0 +1,56 @@
+name: mrittika
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mrittika}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-mrittika}
+    ports:
+      # Loopback only: published ports bypass host firewalls such as ufw.
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--requirepass', '${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}']
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    ports:
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # `pnpm docker:up` starts only postgres and redis for `pnpm dev`; `docker compose up` adds this.
+  api:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mrittika}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-mrittika}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      # Production mode rejects the http dev origins and Swagger from .env; the browser talks to `pnpm dev`.
+      SWAGGER_ENABLED: 'false'
+      CORS_ORIGINS: ''
+    ports:
+      - '127.0.0.1:${PORT:-4000}:${PORT:-4000}'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:

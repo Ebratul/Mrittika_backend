@@ -1,3 +1,4 @@
 {
-  "*": "prettier --write --ignore-unknown"
+  "*.ts": ["eslint --fix", "prettier --write"],
+  "!(*.ts)": "prettier --write --ignore-unknown"
 }

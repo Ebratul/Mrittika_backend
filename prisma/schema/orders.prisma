@@ -1,0 +1,164 @@
+// ─── Orders: orders, lines, status history, payments ──────────────────────────────────────────────────
+
+enum OrderStatus {
+  PENDING_CONFIRMATION
+  CONFIRMED
+  PREPARING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum OrderSource {
+  WEB
+  PHONE
+  WHATSAPP
+  ADMIN
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CASH
+  BKASH
+  NAGAD
+  BANK
+}
+
+/// Orders are cancelled, never deleted. total = subtotal − discount + deliveryCharge (check constraint);
+/// deliveryCharge stays null until an admin sets it, and only PENDING_CONFIRMATION or CANCELLED orders may
+/// lack it.
+model Order {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  /// MCS-000001, from Counter "orderNo".
+  orderNo         String        @unique
+  customerId      String        @db.Uuid
+  /// { zoneNameBn, zoneNameEn, addressLine, landmark } as entered at checkout.
+  addressSnapshot Json
+  zoneId          String?       @db.Uuid
+  contactName     String
+  contactPhone    String
+  scheduledAt     DateTime?     @db.Timestamptz(3)
+  notes           String?
+  status          OrderStatus   @default(PENDING_CONFIRMATION)
+  source          OrderSource
+  subtotal        Decimal       @db.Decimal(12, 2)
+  deliveryCharge  Decimal?      @db.Decimal(12, 2)
+  discount        Decimal       @default(0) @db.Decimal(12, 2)
+  total           Decimal       @db.Decimal(12, 2)
+  paymentStatus   PaymentStatus @default(UNPAID)
+  riderId         String?       @db.Uuid
+  cancelReason    String?
+  confirmedAt     DateTime?     @db.Timestamptz(3)
+  deliveredAt     DateTime?     @db.Timestamptz(3)
+  cancelledAt     DateTime?     @db.Timestamptz(3)
+  /// Staff member who entered a phone or WhatsApp order.
+  createdById     String?       @db.Uuid
+  eventBookingId  String?       @unique @db.Uuid
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @db.Timestamptz(3)
+
+  customer      Customer             @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: Restrict)
+  zone          DeliveryZone?        @relation("ZoneOrders", fields: [zoneId], references: [id], onDelete: SetNull)
+  rider         Rider?               @relation("RiderOrders", fields: [riderId], references: [id], onDelete: SetNull)
+  createdBy     User?                @relation("OrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  eventBooking  EventBooking?        @relation("BookingOrder", fields: [eventBookingId], references: [id], onDelete: SetNull)
+  items         OrderItem[]          @relation("OrderItems")
+  statusHistory OrderStatusHistory[] @relation("OrderStatusHistory")
+  payments      Payment[]            @relation("OrderPayments")
+  riderPayouts  RiderPayout[]        @relation("OrderRiderPayouts")
+  reviews       Review[]             @relation("OrderReviews")
+  notifications Notification[]       @relation("OrderNotifications")
+
+  @@index([customerId])
+  @@index([zoneId])
+  @@index([riderId])
+  @@index([createdById])
+  @@index([status])
+  @@index([createdAt])
+  @@index([scheduledAt])
+  // The cash book and daily accounts are keyed by delivery day.
+  @@index([deliveredAt])
+}
+
+/// Names, labels and prices are snapshots taken at checkout; the catalog links are kept for reports and
+/// become null if the catalog row is removed.
+model OrderItem {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  orderId        String   @db.Uuid
+  productId      String?  @db.Uuid
+  variantId      String?  @db.Uuid
+  setMenuId      String?  @db.Uuid
+  nameBn         String
+  nameEn         String?
+  variantLabelBn String?
+  variantLabelEn String?
+  persons        Int?
+  quantity       Int
+  unitPrice      Decimal  @db.Decimal(12, 2)
+  lineTotal      Decimal  @db.Decimal(12, 2)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  order   Order           @relation("OrderItems", fields: [orderId], references: [id], onDelete: Cascade)
+  product Product?        @relation("ProductOrderItems", fields: [productId], references: [id], onDelete: SetNull)
+  variant ProductVariant? @relation("VariantOrderItems", fields: [variantId], references: [id], onDelete: SetNull)
+  setMenu SetMenu?        @relation("SetMenuOrderItems", fields: [setMenuId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([variantId])
+  @@index([setMenuId])
+}
+
+/// Append-only.
+model OrderStatusHistory {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  orderId     String       @db.Uuid
+  fromStatus  OrderStatus?
+  toStatus    OrderStatus
+  changedById String?      @db.Uuid
+  note        String?
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+
+  order     Order @relation("OrderStatusHistory", fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy User? @relation("OrderStatusChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+  @@index([changedById])
+}
+
+/// A refund is its own row with a negative amount and refundOfId set, so paid = Σ amount holds.
+model Payment {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  orderId      String        @db.Uuid
+  method       PaymentMethod
+  amount       Decimal       @db.Decimal(12, 2)
+  isAdvance    Boolean       @default(false)
+  /// bKash / Nagad / bank transaction id; unique per method among live payments, so a mistaken entry can be
+  /// deleted and entered again on the right order.
+  trxId        String?
+  receivedById String?       @db.Uuid
+  receivedAt   DateTime      @db.Timestamptz(3)
+  note         String?
+  refundOfId   String?       @db.Uuid
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime?     @db.Timestamptz(3)
+
+  order      Order     @relation("OrderPayments", fields: [orderId], references: [id], onDelete: Restrict)
+  receivedBy User?     @relation("PaymentReceivedBy", fields: [receivedById], references: [id], onDelete: SetNull)
+  refundOf   Payment?  @relation("PaymentRefunds", fields: [refundOfId], references: [id], onDelete: Restrict)
+  refunds    Payment[] @relation("PaymentRefunds")
+
+  @@unique([method, trxId], map: "Payment_live_trxId_key", where: raw("(\"deletedAt\" IS NULL)"))
+  @@index([orderId])
+  @@index([receivedById])
+  @@index([refundOfId])
+  @@index([receivedAt])
+}

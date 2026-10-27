@@ -1,0 +1,66 @@
+// ─── System: audit log, outgoing notifications, counters ──────────────────────────────────────────────
+
+enum NotificationChannel {
+  SMS
+  WHATSAPP
+  EMAIL
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+/// Append-only record of every mutating admin action. action is a dotted verb such as
+/// "order.status.change"; entity is the model name.
+model AuditLog {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  actorId   String?  @db.Uuid
+  action    String
+  entity    String
+  entityId  String
+  before    Json?
+  after     Json?
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  actor User? @relation("AuditLogActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+}
+
+/// Outbox for SMS, WhatsApp and email, drained by a queue worker. Staff can read it and it is kept in
+/// backups, so OTP codes and other secrets never go in `payload` (OTP SMS are sent straight from the queue).
+model Notification {
+  id        String              @id @default(uuid(7)) @db.Uuid
+  channel   NotificationChannel
+  to        String
+  template  String
+  payload   Json
+  status    NotificationStatus  @default(PENDING)
+  attempts  Int                 @default(0)
+  sentAt    DateTime?           @db.Timestamptz(3)
+  error     String?
+  orderId   String?             @db.Uuid
+  createdAt DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime            @updatedAt @db.Timestamptz(3)
+
+  order Order? @relation("OrderNotifications", fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([orderId])
+}
+
+/// Named sequences. "orderNo" backs MCS-000001; incremented with UPDATE ... RETURNING inside the order
+/// transaction.
+model Counter {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  key       String   @unique
+  value     Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}

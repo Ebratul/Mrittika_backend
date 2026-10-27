@@ -1,0 +1,77 @@
+// ─── Expenses: categories, daily entries, recurring defaults ──────────────────────────────────────────
+
+/// The Daily Accounts expense columns, plus RIDER and OTHER.
+enum ExpenseCategoryCode {
+  MARKETING
+  DAILY_COST
+  GAS
+  TRANSPORT
+  SNACKS
+  UTILITIES
+  RIDER
+  OTHER
+}
+
+enum RecurrenceFrequency {
+  DAILY
+  MONTHLY
+}
+
+model ExpenseCategory {
+  id        String              @id @default(uuid(7)) @db.Uuid
+  code      ExpenseCategoryCode @unique
+  nameBn    String
+  nameEn    String
+  sortOrder Int                 @default(0)
+  createdAt DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime            @updatedAt @db.Timestamptz(3)
+
+  expenses  Expense[]          @relation("CategoryExpenses")
+  recurring RecurringExpense[] @relation("CategoryRecurringExpenses")
+}
+
+model Expense {
+  id                 String         @id @default(uuid(7)) @db.Uuid
+  date               DateTime       @db.Date
+  categoryId         String         @db.Uuid
+  amount             Decimal        @db.Decimal(12, 2)
+  method             PaymentMethod?
+  note               String?
+  recurringExpenseId String?        @db.Uuid
+  createdById        String?        @db.Uuid
+  createdAt          DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime       @updatedAt @db.Timestamptz(3)
+  deletedAt          DateTime?      @db.Timestamptz(3)
+
+  category         ExpenseCategory   @relation("CategoryExpenses", fields: [categoryId], references: [id], onDelete: Restrict)
+  recurringExpense RecurringExpense? @relation("RecurringExpensePostings", fields: [recurringExpenseId], references: [id], onDelete: SetNull)
+  createdBy        User?             @relation("ExpenseCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  // The daily job may run twice and must not post a recurring expense twice for one day. Deleted rows count
+  // too: deleting the day's posting is how a day is skipped, and a rerun must not post it again.
+  @@unique([recurringExpenseId, date], map: "Expense_recurring_day_key")
+  @@index([date])
+  @@index([categoryId, date])
+  @@index([recurringExpenseId])
+  @@index([createdById])
+}
+
+/// Posted as an Expense each day (or month) by a job; the posted row can be edited or deleted per day.
+model RecurringExpense {
+  id         String              @id @default(uuid(7)) @db.Uuid
+  categoryId String              @db.Uuid
+  amount     Decimal             @db.Decimal(12, 2)
+  frequency  RecurrenceFrequency
+  startDate  DateTime            @db.Date
+  endDate    DateTime?           @db.Date
+  isActive   Boolean             @default(true)
+  note       String?
+  createdAt  DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime            @updatedAt @db.Timestamptz(3)
+  deletedAt  DateTime?           @db.Timestamptz(3)
+
+  category ExpenseCategory @relation("CategoryRecurringExpenses", fields: [categoryId], references: [id], onDelete: Restrict)
+  postings Expense[]       @relation("RecurringExpensePostings")
+
+  @@index([categoryId])
+}

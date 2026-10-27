@@ -13,38 +13,54 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ci:
+  quality:
     runs-on: ubuntu-latest
-    # Enable in Phase 2, when e2e tests need a database and Redis.
-    # services:
-    #   postgres:
-    #     image: postgres:16
-    #     env:
-    #       POSTGRES_USER: mrittika
-    #       POSTGRES_PASSWORD: mrittika
-    #       POSTGRES_DB: mrittika_test
-    #     ports: ['5432:5432']
-    #     options: >-
-    #       --health-cmd "pg_isready -U mrittika"
-    #       --health-interval 5s --health-timeout 5s --health-retries 10
-    #   redis:
-    #     image: redis:7
-    #     ports: ['6379:6379']
-    #     options: >-
-    #       --health-cmd "redis-cli ping"
-    #       --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm lint
+      - run: pnpm typecheck
       - run: pnpm format:check
-      # Scripts appear in Phase 2; until then --if-present makes the missing ones no-ops.
-      - run: pnpm run --if-present lint
-      - run: pnpm run --if-present typecheck
-      - run: pnpm run --if-present test
-      - run: pnpm run --if-present test:e2e
-      - run: pnpm run --if-present build
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm test:cov
+      # Testcontainers starts postgres:16 and redis:7 on the runner's Docker.
+      - run: pnpm test:e2e
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm build
+      - run: docker build --tag mrittika-api:ci .
+
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm openapi:export
+      - name: Check docs/api/openapi.json is current
+        run: |
+          if ! git diff --exit-code -- docs/api/openapi.json; then
+            echo "::error file=docs/api/openapi.json::The API contract changed. Run pnpm openapi:export and commit docs/api/openapi.json."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: openapi
+          path: docs/api/openapi.json
+          if-no-files-found: error

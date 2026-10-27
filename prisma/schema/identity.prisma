@@ -1,0 +1,126 @@
+// ─── Identity: staff users, refresh tokens, customers, OTP ─────────────────────────────────────────────
+
+enum UserRole {
+  SUPER_ADMIN
+  MANAGER
+  ACCOUNTANT
+  KITCHEN
+  RIDER
+}
+
+enum OtpPurpose {
+  LOGIN
+}
+
+/// Staff account. Customers sign in with OTP and are not users.
+model User {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  /// Stored lowercased by the service.
+  email        String    @unique
+  passwordHash String
+  name         String
+  phone        String?
+  role         UserRole
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime? @db.Timestamptz(3)
+  /// Set only for role RIDER (check constraint).
+  riderId      String?   @unique @db.Uuid
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime? @db.Timestamptz(3)
+
+  rider              Rider?               @relation("UserRider", fields: [riderId], references: [id], onDelete: SetNull)
+  refreshTokens      RefreshToken[]       @relation("UserRefreshTokens")
+  ordersCreated      Order[]              @relation("OrderCreatedBy")
+  orderStatusChanges OrderStatusHistory[] @relation("OrderStatusChangedBy")
+  paymentsReceived   Payment[]            @relation("PaymentReceivedBy")
+  riderPayouts       RiderPayout[]        @relation("RiderPayoutCreatedBy")
+  stockMovements     StockMovement[]      @relation("StockMovementCreatedBy")
+  purchases          Purchase[]           @relation("PurchaseCreatedBy")
+  supplierPayments   SupplierPayment[]    @relation("SupplierPaymentCreatedBy")
+  expenses           Expense[]            @relation("ExpenseCreatedBy")
+  reviewsApproved    Review[]             @relation("ReviewApprovedBy")
+  auditLogs          AuditLog[]           @relation("AuditLogActor")
+
+  @@index([role])
+}
+
+/// One row per issued refresh token. Rotation links a token to its successor; reuse of a rotated token
+/// revokes the whole family.
+model RefreshToken {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  userId       String    @db.Uuid
+  tokenHash    String    @unique
+  familyId     String    @db.Uuid
+  expiresAt    DateTime  @db.Timestamptz(3)
+  revokedAt    DateTime? @db.Timestamptz(3)
+  replacedById String?   @unique @db.Uuid
+  userAgent    String?
+  ip           String?
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+
+  user       User          @relation("UserRefreshTokens", fields: [userId], references: [id], onDelete: Cascade)
+  replacedBy RefreshToken? @relation("RefreshTokenRotation", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaces   RefreshToken? @relation("RefreshTokenRotation")
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+/// Identified by phone (01[3-9]XXXXXXXX, check constraint). Order counts and lifetime value are computed,
+/// not stored.
+model Customer {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  phone     String    @unique
+  name      String?
+  email     String?
+  notes     String?
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  addresses     CustomerAddress[] @relation("CustomerAddresses")
+  orders        Order[]           @relation("CustomerOrders")
+  eventBookings EventBooking[]    @relation("CustomerBookings")
+
+  @@index([phone(ops: raw("gin_trgm_ops"))], type: Gin, map: "Customer_phone_trgm_idx")
+}
+
+model CustomerAddress {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  customerId  String    @db.Uuid
+  label       String?
+  zoneId      String    @db.Uuid
+  addressLine String
+  landmark    String?
+  isDefault   Boolean   @default(false)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime? @db.Timestamptz(3)
+
+  customer Customer     @relation("CustomerAddresses", fields: [customerId], references: [id], onDelete: Cascade)
+  zone     DeliveryZone @relation("ZoneAddresses", fields: [zoneId], references: [id], onDelete: Restrict)
+
+  // At most one live default address per customer.
+  @@unique([customerId], map: "CustomerAddress_one_default_key", where: raw("(\"isDefault\" AND (\"deletedAt\" IS NULL))"))
+  @@index([customerId])
+  @@index([zoneId])
+}
+
+/// Login codes for customers. Only the hash is stored.
+model OtpCode {
+  id         String     @id @default(uuid(7)) @db.Uuid
+  phone      String
+  codeHash   String
+  purpose    OtpPurpose
+  expiresAt  DateTime   @db.Timestamptz(3)
+  attempts   Int        @default(0)
+  consumedAt DateTime?  @db.Timestamptz(3)
+  createdAt  DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@index([phone, purpose, createdAt])
+  @@index([expiresAt])
+}

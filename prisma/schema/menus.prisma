@@ -1,0 +1,76 @@
+// ─── Menus: program menu tiers and set menus ──────────────────────────────────────────────────────────
+
+enum ProgramTier {
+  BASIC
+  STANDARD
+  PREMIUM
+}
+
+/// One menu per tier. Estimate = perHeadPrice × guests, guests ≥ minGuests.
+model ProgramMenu {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  tier          ProgramTier @unique
+  nameBn        String
+  nameEn        String?
+  perHeadPrice  Decimal     @db.Decimal(12, 2)
+  minGuests     Int
+  descriptionBn String?
+  descriptionEn String?
+  isActive      Boolean     @default(true)
+  sortOrder     Int         @default(0)
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+  deletedAt     DateTime?   @db.Timestamptz(3)
+
+  items    ProgramMenuItem[] @relation("ProgramMenuItems")
+  bookings EventBooking[]    @relation("ProgramMenuBookings")
+}
+
+model ProgramMenuItem {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  programMenuId String   @db.Uuid
+  nameBn        String
+  nameEn        String?
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  programMenu ProgramMenu @relation("ProgramMenuItems", fields: [programMenuId], references: [id], onDelete: Cascade)
+
+  @@index([programMenuId, sortOrder])
+}
+
+/// Line total = pricePerPerson × qty, qty ≥ minQty (per-person vs per-set pricing is still OPEN).
+model SetMenu {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  nameBn         String
+  nameEn         String?
+  slug           String    @unique
+  descriptionBn  String?
+  descriptionEn  String?
+  pricePerPerson Decimal   @db.Decimal(12, 2)
+  minQty         Int
+  imageUrl       String?
+  isActive       Boolean   @default(true)
+  sortOrder      Int       @default(0)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt      DateTime? @db.Timestamptz(3)
+
+  items      SetMenuItem[] @relation("SetMenuItems")
+  orderItems OrderItem[]   @relation("SetMenuOrderItems")
+}
+
+model SetMenuItem {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  setMenuId String   @db.Uuid
+  nameBn    String
+  nameEn    String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  setMenu SetMenu @relation("SetMenuItems", fields: [setMenuId], references: [id], onDelete: Cascade)
+
+  @@index([setMenuId, sortOrder])
+}

@@ -1,0 +1,184 @@
+// ─── Inventory and purchases: items, stock movements, daily snapshots, suppliers, purchases ───────────
+
+enum StockUnit {
+  KG
+  PCS
+  LITRE
+  PACKET
+  DOZEN
+}
+
+enum StockMovementType {
+  OPENING
+  PURCHASE
+  CONSUMPTION
+  WASTE
+  ADJUSTMENT
+}
+
+/// The Daily Accounts purchase columns, in sheet order.
+enum PurchaseCategory {
+  GROCERY
+  CHICKEN
+  BEEF
+  VURI
+  KOLIJA
+  KACHCHI
+  LEG_ROAST
+  MUTTON
+  FISH
+  SHUTKI
+  VEGETABLE
+  EGG
+  DOI
+  DALA
+  PACKAGING
+}
+
+/// A row of the stock statement. unitCost is the sheet's "MRP".
+model InventoryItem {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  slug         String           @unique
+  nameBn       String
+  nameEn       String
+  unit         StockUnit
+  unitCost     Decimal          @db.Decimal(12, 2)
+  reorderLevel Decimal?         @db.Decimal(12, 3)
+  category     PurchaseCategory
+  isActive     Boolean          @default(true)
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime?        @db.Timestamptz(3)
+
+  movements     StockMovement[]    @relation("ItemMovements")
+  snapshots     StockDaySnapshot[] @relation("ItemSnapshots")
+  purchaseLines PurchaseLine[]     @relation("ItemPurchaseLines")
+
+  @@index([category])
+}
+
+/// Signed quantity: OPENING and PURCHASE ≥ 0, CONSUMPTION and WASTE ≤ 0, ADJUSTMENT either way (check
+/// constraint). Closing(d) = Σ quantity up to d. Corrections are new ADJUSTMENT rows, not edits.
+model StockMovement {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  itemId         String            @db.Uuid
+  date           DateTime          @db.Date
+  type           StockMovementType
+  quantity       Decimal           @db.Decimal(12, 3)
+  unitCost       Decimal           @db.Decimal(12, 2)
+  purchaseLineId String?           @unique @db.Uuid
+  note           String?
+  createdById    String?           @db.Uuid
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @db.Timestamptz(3)
+
+  item         InventoryItem @relation("ItemMovements", fields: [itemId], references: [id], onDelete: Restrict)
+  purchaseLine PurchaseLine? @relation("PurchaseLineMovement", fields: [purchaseLineId], references: [id], onDelete: Restrict)
+  createdBy    User?         @relation("StockMovementCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([itemId, date])
+  @@index([date, type])
+  @@index([createdById])
+}
+
+/// Nightly copy of the stock statement row. Quantities are magnitudes except adjustmentQty, and
+/// closingQty = openingQty + purchaseQty − consumptionQty − wasteQty + adjustmentQty (check constraint).
+model StockDaySnapshot {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  itemId         String   @db.Uuid
+  date           DateTime @db.Date
+  openingQty     Decimal  @db.Decimal(12, 3)
+  purchaseQty    Decimal  @db.Decimal(12, 3)
+  consumptionQty Decimal  @db.Decimal(12, 3)
+  wasteQty       Decimal  @db.Decimal(12, 3)
+  adjustmentQty  Decimal  @db.Decimal(12, 3)
+  closingQty     Decimal  @db.Decimal(12, 3)
+  unitCost       Decimal  @db.Decimal(12, 2)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  item InventoryItem @relation("ItemSnapshots", fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@unique([itemId, date])
+  @@index([date])
+}
+
+model Supplier {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  name      String
+  phone     String?
+  notes     String?
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  purchases Purchase[]        @relation("SupplierPurchases")
+  payments  SupplierPayment[] @relation("SupplierPayments")
+}
+
+/// paidAmount is what was paid on the spot (the cash book's "Bazar" column); later payments are
+/// SupplierPayment rows ("Creditor"). Supplier due = Σ (total − paidAmount) − Σ supplier payments.
+model Purchase {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  date        DateTime         @db.Date
+  supplierId  String?          @db.Uuid
+  category    PurchaseCategory
+  total       Decimal          @db.Decimal(12, 2)
+  paidAmount  Decimal          @default(0) @db.Decimal(12, 2)
+  note        String?
+  createdById String?          @db.Uuid
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime?        @db.Timestamptz(3)
+
+  supplier  Supplier?      @relation("SupplierPurchases", fields: [supplierId], references: [id], onDelete: Restrict)
+  createdBy User?          @relation("PurchaseCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  lines     PurchaseLine[] @relation("PurchaseLines")
+
+  @@index([date])
+  @@index([category, date])
+  @@index([supplierId])
+  @@index([createdById])
+}
+
+/// A line with an item creates one PURCHASE stock movement; a line without one (e.g. gas cylinder
+/// refill bought with groceries) carries a description instead.
+model PurchaseLine {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  purchaseId  String   @db.Uuid
+  itemId      String?  @db.Uuid
+  description String?
+  quantity    Decimal  @db.Decimal(12, 3)
+  unitCost    Decimal  @db.Decimal(12, 2)
+  lineTotal   Decimal  @db.Decimal(12, 2)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  purchase      Purchase       @relation("PurchaseLines", fields: [purchaseId], references: [id], onDelete: Cascade)
+  item          InventoryItem? @relation("ItemPurchaseLines", fields: [itemId], references: [id], onDelete: Restrict)
+  stockMovement StockMovement? @relation("PurchaseLineMovement")
+
+  @@index([purchaseId])
+  @@index([itemId])
+}
+
+model SupplierPayment {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  supplierId  String        @db.Uuid
+  date        DateTime      @db.Date
+  amount      Decimal       @db.Decimal(12, 2)
+  method      PaymentMethod
+  note        String?
+  createdById String?       @db.Uuid
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime?     @db.Timestamptz(3)
+
+  supplier  Supplier @relation("SupplierPayments", fields: [supplierId], references: [id], onDelete: Restrict)
+  createdBy User?    @relation("SupplierPaymentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([supplierId, date])
+  @@index([date])
+  @@index([createdById])
+}

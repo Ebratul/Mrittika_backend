@@ -1,2 +1,35 @@
 # pnpm 12 reads project settings from this file; there are no workspace packages.
 saveExact: true
+
+# Dependency install scripts are blocked unless listed here. argon2 checks for its prebuilt binary (building
+# from source only when none matches). Prisma fetches its schema engine (needed by
+# migrate). Denied: @scarf/scarf (install telemetry), ssh2 and cpu-features (optional native addons for
+# Testcontainers over SSH), protobufjs (pulled in by gRPC clients in dockerode and terminus; its script is not
+# needed at runtime).
+allowBuilds:
+  '@prisma/engines': true
+  argon2: true
+  prisma: true
+  '@scarf/scarf': false
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
+
+# multer 2.4.0 (via @nestjs/platform-express 12.2.0) has GHSA-q7qp-rjg7-q26m; drop once Nest ships >=2.5.0.
+overrides:
+  multer: 2.5.0
+
+# pnpm 12 holds back versions younger than its minimum release age; pnpm added these entries when
+# typescript-eslint 8.72.1 was installed explicitly.
+minimumReleaseAgeExclude:
+  - '@typescript-eslint/eslint-plugin@8.72.1'
+  - '@typescript-eslint/parser@8.72.1'
+  - '@typescript-eslint/project-service@8.72.1'
+  - '@typescript-eslint/scope-manager@8.72.1'
+  - '@typescript-eslint/tsconfig-utils@8.72.1'
+  - '@typescript-eslint/type-utils@8.72.1'
+  - '@typescript-eslint/types@8.72.1'
+  - '@typescript-eslint/typescript-estree@8.72.1'
+  - '@typescript-eslint/utils@8.72.1'
+  - '@typescript-eslint/visitor-keys@8.72.1'
+  - typescript-eslint@8.72.1

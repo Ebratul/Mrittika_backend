@@ -1,0 +1,124 @@
+// ─── Content: home page, gallery, reviews, static pages, settings, business profile ───────────────────
+
+model HeroSlide {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  titleBn       String
+  titleEn       String?
+  subtitleBn    String?
+  subtitleEn    String?
+  imageUrl      String
+  imagePublicId String?
+  ctaLabelBn    String?
+  ctaLabelEn    String?
+  ctaHref       String?
+  sortOrder     Int       @default(0)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt     DateTime? @db.Timestamptz(3)
+
+  @@index([isActive, sortOrder])
+}
+
+model GalleryAlbum {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  slug          String    @unique
+  titleBn       String
+  titleEn       String?
+  descriptionBn String?
+  descriptionEn String?
+  coverImageUrl String?
+  sortOrder     Int       @default(0)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt     DateTime? @db.Timestamptz(3)
+
+  images GalleryImage[] @relation("AlbumImages")
+}
+
+model GalleryImage {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  albumId   String    @db.Uuid
+  url       String
+  publicId  String
+  captionBn String?
+  captionEn String?
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  album GalleryAlbum @relation("AlbumImages", fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@index([albumId, sortOrder])
+}
+
+/// Customer-written, so the text is kept in the language it was written in. Hidden until approved.
+model Review {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  name         String
+  phone        String?
+  rating       Int
+  text         String
+  isApproved   Boolean   @default(false)
+  approvedById String?   @db.Uuid
+  approvedAt   DateTime? @db.Timestamptz(3)
+  orderId      String?   @db.Uuid
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime? @db.Timestamptz(3)
+
+  approvedBy User?  @relation("ReviewApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  order      Order? @relation("OrderReviews", fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([isApproved, createdAt])
+  @@index([approvedById])
+  @@index([orderId])
+}
+
+/// Static pages by slug (about, policy, terms). Bodies are Markdown.
+model Page {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  slug      String    @unique
+  titleBn   String
+  titleEn   String?
+  bodyBn    String
+  bodyEn    String?
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+}
+
+/// Key-value settings read by the API (lead time, payment numbers, sales target).
+model SiteSetting {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  key       String   @unique
+  value     Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+/// Exactly one row: singleton is unique and must be true (check constraint).
+model BusinessProfile {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  singleton Boolean  @unique @default(true)
+  nameBn    String
+  nameEn    String
+  taglineBn String?
+  taglineEn String?
+  ownerName String?
+  photoUrl  String?
+  addressBn String
+  addressEn String?
+  phones    String[]
+  whatsapp  String?
+  email     String?
+  mapUrl    String?
+  /// { facebook, instagram, youtube, ... } → URL
+  social    Json
+  /// Public counters for the about page, e.g. { yearsInBusiness, eventsServed }.
+  stats     Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}

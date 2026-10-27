@@ -1,0 +1,15 @@
+// The connection URL lives in prisma.config.ts (Prisma 7). Models are split by domain in this folder.
+// Conventions (docs/DATABASE_SCHEMA.md): UUIDv7 ids, timestamptz for instants, date for business days,
+// Decimal(12,2) money, Decimal(12,3) stock quantities. Check constraints live in SQL migrations.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+  previewFeatures     = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}

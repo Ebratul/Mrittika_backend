@@ -1,0 +1,15 @@
+.git
+.github
+.husky
+.claude
+node_modules
+dist
+coverage
+docs
+test
+**/*.spec.ts
+src/generated
+.env
+.env.*
+*.md
+*.log
