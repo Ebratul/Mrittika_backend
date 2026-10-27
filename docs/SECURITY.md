@@ -48,6 +48,13 @@ Cookies: `HttpOnly`, `Secure` (required in production via `COOKIE_SECURE`), `Sam
 auth routes ever receive them. Staff and customer sessions use separate cookies, so one browser can hold both
 ([ADR 0008](adr/0008-cookies-and-csrf.md)).
 
+Session hint cookies `mcs_staff` (staff) and `mcs_customer` (customer) hold the constant `1` with the same
+flags and expiry as their refresh cookie, but `Path=/`, so the website's middleware can see that a session
+probably exists and redirect before rendering a protected page. They are set and cleared together with the
+refresh cookie (sign-in, refresh, password change; logout, logout-all, failed refresh). They carry no secret and
+grant nothing: no route reads them, every API call still needs an access token, and a forged or stale hint only
+changes which page the website renders first before its refresh fails.
+
 Routes that read or set a refresh cookie (`/auth/staff/login`, `/auth/customer/otp/verify`, `/auth/refresh`,
 `/auth/logout`) also require:
 

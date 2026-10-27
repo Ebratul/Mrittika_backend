@@ -68,11 +68,12 @@ model Product {
   updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
   deletedAt      DateTime?   @db.Timestamptz(3)
 
-  category   Category         @relation("CategoryProducts", fields: [categoryId], references: [id], onDelete: Restrict)
-  variants   ProductVariant[] @relation("ProductVariants")
-  images     ProductImage[]   @relation("ProductImages")
-  components DalaComponent[]  @relation("ProductComponents")
-  orderItems OrderItem[]      @relation("ProductOrderItems")
+  category     Category               @relation("CategoryProducts", fields: [categoryId], references: [id], onDelete: Restrict)
+  variants     ProductVariant[]       @relation("ProductVariants")
+  images       ProductImage[]         @relation("ProductImages")
+  components   DalaComponent[]        @relation("ProductComponents")
+  orderItems   OrderItem[]            @relation("ProductOrderItems")
+  wishlistedBy CustomerWishlistItem[] @relation("ProductWishlistItems")
 
   @@index([categoryId, sortOrder])
   @@index([kind])

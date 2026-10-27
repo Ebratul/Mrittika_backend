@@ -45,13 +45,14 @@ the schema agree.
 
 ### Identity
 
-| Model             | Purpose                                                                                                                                                                                                                                                                                                                                                                                 | Soft delete  |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `User`            | Staff account (`UserRole`). `email` unique and stored lowercased. `riderId` links a RIDER user to their `Rider` row (1–1; a check constraint allows it only for role RIDER). `tokenVersion` is copied into access tokens and bumped to end sessions; `failedLoginCount`, `lastFailedLoginAt`, `lockedUntil` mirror the sign-in backoff; `mustChangePassword` marks a temporary password | yes          |
-| `RefreshToken`    | One row per issued refresh token (sha256 of the opaque value). `subjectType` (`RefreshSubject`) says whether `userId` or `customerId` is set (check). `familyId` groups one sign-in's rotation chain with a shared `expiresAt`; `replacedById` points at the successor (ADR 0007)                                                                                                       | no (expires) |
-| `Customer`        | A customer, identified by `phone` (unique, `^01[3-9][0-9]{8}$`; `Order.contactPhone`, `Rider.phone` and `OtpCode.phone` have the same check). `isBlocked` stops sign-in; `tokenVersion` ends sessions; `lastLoginAt` is the last OTP sign-in. Order counts and lifetime value are computed, never stored                                                                                | yes          |
-| `CustomerAddress` | Saved addresses, each in a `DeliveryZone`. A partial unique index allows one live default address per customer                                                                                                                                                                                                                                                                          | yes          |
-| `OtpCode`         | Phone login codes: `codeHash` = HMAC-SHA256(code, `OTP_PEPPER`), `ipHash` the same HMAC of the requesting IP; 5 minutes, 5 attempts, single use                                                                                                                                                                                                                                         | no (expires) |
+| Model                  | Purpose                                                                                                                                                                                                                                                                                                                                                                                 | Soft delete  |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `User`                 | Staff account (`UserRole`). `email` unique and stored lowercased. `riderId` links a RIDER user to their `Rider` row (1–1; a check constraint allows it only for role RIDER). `tokenVersion` is copied into access tokens and bumped to end sessions; `failedLoginCount`, `lastFailedLoginAt`, `lockedUntil` mirror the sign-in backoff; `mustChangePassword` marks a temporary password | yes          |
+| `RefreshToken`         | One row per issued refresh token (sha256 of the opaque value). `subjectType` (`RefreshSubject`) says whether `userId` or `customerId` is set (check). `familyId` groups one sign-in's rotation chain with a shared `expiresAt`; `replacedById` points at the successor (ADR 0007)                                                                                                       | no (expires) |
+| `Customer`             | A customer, identified by `phone` (unique, `^01[3-9][0-9]{8}$`; `Order.contactPhone`, `Rider.phone` and `OtpCode.phone` have the same check). `isBlocked` stops sign-in; `tokenVersion` ends sessions; `lastLoginAt` is the last OTP sign-in. Order counts and lifetime value are computed, never stored                                                                                | yes          |
+| `CustomerAddress`      | Saved addresses, each in a `DeliveryZone`. A partial unique index allows one live default address per customer                                                                                                                                                                                                                                                                          | yes          |
+| `CustomerWishlistItem` | A product the customer saved for later; `(customerId, productId)` unique, so adding twice is a no-op. Insert and delete only (no `updatedAt`); removing the customer or the product removes the row                                                                                                                                                                                     | no           |
+| `OtpCode`              | Phone login codes: `codeHash` = HMAC-SHA256(code, `OTP_PEPPER`), `ipHash` the same HMAC of the requesting IP; 5 minutes, 5 attempts, single use                                                                                                                                                                                                                                         | no (expires) |
 
 ### Catalog
 
@@ -166,7 +167,7 @@ Unique: `User.email`, `User.riderId`, `RefreshToken.tokenHash`, `RefreshToken.re
 `SetMenu.slug`, `Order.orderNo`, `Order.eventBookingId`, `DeliveryZone.slug`,
 `Rider.phone`, `InventoryItem.slug`, `StockMovement.purchaseLineId`, `StockDaySnapshot(itemId, date)`,
 `ExpenseCategory.code`, `GalleryAlbum.slug`, `Page.slug`, `SiteSetting.key`, `BusinessProfile.singleton`,
-`Counter.key`, `Expense(recurringExpenseId, date)`.
+`Counter.key`, `Expense(recurringExpenseId, date)`, `CustomerWishlistItem(customerId, productId)`.
 
 Partial unique:
 
@@ -236,6 +237,7 @@ Requirement ids refer to [SRS.md](SRS.md).
 | FR-13, FR-27        | Program Menu tiers and booking requests                                | ProgramMenu, ProgramMenuItem, EventBooking                                        |
 | FR-14               | Set Menu with per-person price and minimum quantity                    | SetMenu, SetMenuItem                                                              |
 | FR-05–FR-08         | OTP sign-in, guest checkout by phone, profile and addresses            | Customer, CustomerAddress, OtpCode                                                |
+| FR-46               | Wishlist kept in the browser, synced to the account on sign-in         | CustomerWishlistItem                                                              |
 | FR-20–FR-22         | Order without delivery charge; admin sets it and confirms; status flow | Order (deliveryCharge null, check constraints), OrderStatusHistory                |
 | FR-23               | Order number sequence replacing the cash memo number                   | Counter, Order.orderNo                                                            |
 | FR-24               | Split payments, advances, bKash/Nagad trxId, refunds                   | Payment                                                                           |
@@ -316,6 +318,12 @@ erDiagram
     Timestamptz createdAt
     Timestamptz updatedAt
     Timestamptz deletedAt "nullable"
+  }
+  CustomerWishlistItem {
+    Uuid id PK
+    Uuid customerId FK
+    Uuid productId FK
+    Timestamptz createdAt
   }
   OtpCode {
     Uuid id PK
@@ -838,6 +846,8 @@ erDiagram
   RefreshToken |o--o| RefreshToken : RefreshTokenRotation
   Customer ||--o{ CustomerAddress : CustomerAddresses
   DeliveryZone ||--o{ CustomerAddress : ZoneAddresses
+  Customer ||--o{ CustomerWishlistItem : CustomerWishlistItems
+  Product ||--o{ CustomerWishlistItem : ProductWishlistItems
   Category |o--o{ Category : CategoryTree
   Category ||--o{ Product : CategoryProducts
   Product ||--o{ ProductVariant : ProductVariants

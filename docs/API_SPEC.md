@@ -19,6 +19,7 @@ contract is [`docs/api/openapi.json`](api/openapi.json) (Swagger UI at `/api/doc
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
 | `Authorization: Bearer <jwt>`              | Every non-public route. Staff tokens: `/auth/*`, `/admin/*`. Customer tokens: `/auth/me`, `/auth/logout-all`, `/customers/me/**` |
 | Cookie `mcs_rt` / `mcs_crt`                | Staff / customer refresh token; sent by the browser to `/api/v1/auth/*` only                                                     |
+| Cookie `mcs_staff` / `mcs_customer`        | Session hint (`1`), `Path=/`, set and cleared with the refresh cookie; for the website's route checks only, never for auth       |
 | `X-Requested-With: mcs` + allowed `Origin` | Required on `/auth/staff/login`, `/auth/customer/otp/verify`, `/auth/refresh`, `/auth/logout`                                    |
 
 Browser requests to cookie routes must use `credentials: 'include'`.
@@ -26,11 +27,11 @@ Browser requests to cookie routes must use `credentials: 'include'`.
 ### Staff
 
 ```
-POST /auth/staff/login            {email, password}            → 200 {accessToken, expiresIn, user} + Set-Cookie mcs_rt
+POST /auth/staff/login            {email, password}            → 200 {accessToken, expiresIn, user} + Set-Cookie mcs_rt, mcs_staff
 GET  /auth/me                     Bearer                         → 200 {kind: "staff", …profile, permissions}
 POST /auth/refresh                {subject: "staff"} + mcs_rt    → 200 {accessToken, expiresIn} + rotated mcs_rt
 POST /auth/staff/change-password  {currentPassword, newPassword} → 200 {accessToken, expiresIn} + new mcs_rt
-POST /auth/logout                 {subject: "staff"} + mcs_rt    → 204, cookie cleared
+POST /auth/logout                 {subject: "staff"} + mcs_rt    → 204, mcs_rt and mcs_staff cleared
 POST /auth/logout-all             Bearer                         → 204, every session ended
 ```
 
@@ -44,10 +45,14 @@ user to sign in. Tabs refreshing at the same moment with the same cookie all get
 
 ```
 POST /auth/customer/otp/request   {phone}                        → 202 {message}   (always the same)
-POST /auth/customer/otp/verify    {phone, code}                  → 200 {accessToken, expiresIn, customer} + Set-Cookie mcs_crt
+POST /auth/customer/otp/verify    {phone, code}                  → 200 {accessToken, expiresIn, customer} + Set-Cookie mcs_crt, mcs_customer
 POST /auth/refresh                {subject: "customer"} + mcs_crt → 200 {accessToken, expiresIn}
 GET  /customers/me                Bearer                         → 200 profile with addresses
 ```
+
+`mcs_staff` and `mcs_customer` follow their refresh cookie: set with the same expiry on sign-in, refresh and
+password change, cleared on logout, logout-all and a failed refresh. The website's middleware may read them to
+decide whether to redirect to sign-in; it still has to refresh to get a session.
 
 The first successful verification creates the customer. Codes: 6 digits, 5 minutes, 5 attempts; at most one SMS
 a minute and five an hour per number.
@@ -394,6 +399,20 @@ posting changes that day only; its date cannot move.
   and `metTarget` against `accounts.dailySalesTarget` when it is set.
 - P&L, sales by item and category, riders, zones for a range; dashboard: today / 7 / 30 days, due outstanding,
   orders awaiting a delivery charge, low-stock count, a 30-day series.
+
+## Customer wishlist
+
+| Method | Path                                   | Auth / permission |
+| ------ | -------------------------------------- | ----------------- |
+| GET    | `/customers/me/wishlist?locale=`       | customer          |
+| PUT    | `/customers/me/wishlist/{productId}`   | customer          |
+| DELETE | `/customers/me/wishlist/{productId}`   | customer          |
+| POST   | `/customers/me/wishlist/merge?locale=` | customer          |
+
+The list is catalogue product cards (as in `GET /products`), most recently saved first; hidden or removed products
+are left out. `PUT` and `DELETE` are idempotent and answer 204; `PUT` answers 404 for an unknown, hidden or
+removed product. After sign-in the website sends the browser's wishlist to `merge` as `{productIds}` (at most
+100 uuids); unknown ids are skipped and the merged list comes back.
 
 ## Errors
 

@@ -64,10 +64,10 @@ export class CustomerAuthController {
   @ApiOperation({
     summary: 'Sign in with the SMS code',
     description:
-      'Creates the customer on first sign-in. Returns a 30-minute access token (audience customer) and sets the httpOnly refresh cookie mcs_crt.',
+      'Creates the customer on first sign-in. Returns a 30-minute access token (audience customer) and sets the httpOnly refresh cookie mcs_crt plus the session hint cookie mcs_customer (value 1, Path=/, grants nothing).',
   })
   @ApiOkResponse({
-    description: 'Signed in; mcs_crt cookie set',
+    description: 'Signed in; mcs_crt and mcs_customer cookies set',
     standardSchema: customerLoginResponseSchema,
   })
   @ApiCsrf()

@@ -20,6 +20,11 @@ Both repos keep this table in step. Phases 1 and 15 touch both repos; 2–7 are 
 | 14 Admin III: cash book, accounts, inventory, reports | not started |                                                                                                                                                  |            |                                                                                                                               |
 | 15 Hardening, SEO, docs, deploy                       | not started |                                                                                                                                                  |            |                                                                                                                               |
 
+## Backend support for website phases
+
+- Phase 11: customer wishlist endpoints (`/customers/me/wishlist`, merge on sign-in) and the `mcs_staff` /
+  `mcs_customer` session hint cookies for the website's route protection.
+
 ## Next session starts here
 
 Phase 8 — Frontend foundation & design system (`../Mrittika_frontend`). The backend contract for Phases 8–10 is

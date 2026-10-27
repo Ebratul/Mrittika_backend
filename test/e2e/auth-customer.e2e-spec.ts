@@ -9,6 +9,7 @@ import {
   createAuthTestApp,
   loginCustomer,
   refreshCookie,
+  setCookieLine,
   staffSession,
   uniquePhone,
   withCsrf,
@@ -224,12 +225,36 @@ describe('customer sessions', () => {
     expect(kit.sms.countFor(phone)).toBe(1);
   });
 
+  it('sets the mcs_customer hint with the refresh cookie and clears it on logout', async () => {
+    const phone = uniquePhone();
+    await requestCode(phone).expect(202);
+    const signedIn = await verify(phone, kit.sms.lastCodeFor(phone)).expect(200);
+    const hint = setCookieLine(signedIn, 'mcs_customer');
+    expect(hint).toMatch(/^mcs_customer=1;/);
+    expect(hint).toMatch(/Path=\/;/);
+    expect(hint).toMatch(/HttpOnly/);
+    expect(setCookieLine(signedIn, 'mcs_staff')).toBeUndefined();
+
+    const refreshed = await withCsrf(request(server()).post('/api/v1/auth/refresh'))
+      .set('Cookie', refreshCookie(signedIn, 'mcs_crt'))
+      .send({ subject: 'customer' })
+      .expect(200);
+    expect(setCookieLine(refreshed, 'mcs_customer')).toMatch(/^mcs_customer=1;/);
+
+    const loggedOut = await withCsrf(request(server()).post('/api/v1/auth/logout'))
+      .set('Cookie', refreshCookie(refreshed, 'mcs_crt'))
+      .send({ subject: 'customer' })
+      .expect(204);
+    expect(setCookieLine(loggedOut, 'mcs_customer')).toMatch(/^mcs_customer=;/);
+  });
+
   it('logout-all ends the customer sessions', async () => {
     const session = await loginCustomer(kit, uniquePhone());
-    await request(server())
+    const response = await request(server())
       .post('/api/v1/auth/logout-all')
       .set(...bearer(session.accessToken))
       .expect(204);
+    expect(setCookieLine(response, 'mcs_customer')).toMatch(/^mcs_customer=;/);
     await request(server())
       .get('/api/v1/customers/me')
       .set(...bearer(session.accessToken))

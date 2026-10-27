@@ -10,6 +10,7 @@ import { MediaService } from '../media/media.service.js';
 import {
   CARD_INCLUDE,
   type CardRow,
+  LIVE_CATEGORY,
   toCard,
   toImage,
   toVariant,
@@ -24,13 +25,6 @@ import type {
 
 const SEARCH_LIMIT = 200;
 const RELATED_COUNT = 4;
-
-// A sub-category is only as visible as its parent: hiding "Dala" hides everything under it.
-const LIVE_CATEGORY: Prisma.CategoryWhereInput = {
-  isActive: true,
-  deletedAt: null,
-  OR: [{ parentId: null }, { parent: { isActive: true, deletedAt: null } }],
-};
 
 function notFound(): AppError {
   return new AppError(ErrorCode.NOT_FOUND, 'Product not found', HttpStatus.NOT_FOUND);

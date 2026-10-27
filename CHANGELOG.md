@@ -12,6 +12,11 @@ Versions follow [Semantic Versioning](https://semver.org/); v1.0.0 is tagged at 
 
 ### Added
 
+- Customer wishlist: `GET`, `PUT` and `DELETE /customers/me/wishlist/{productId}` and
+  `POST /customers/me/wishlist/merge` to sync the browser's list after sign-in; new `CustomerWishlistItem` model
+  (migration `customer_wishlist`).
+- Session hint cookies `mcs_staff` and `mcs_customer` (`1`, `Path=/`), set and cleared with the refresh cookies
+  so the website's middleware can guard routes; they grant nothing (ADR 0008, SECURITY.md).
 - Phase 7: inventory items, stock movements (opening, consumption, waste, adjustment; kitchen limited to today's
   consumption and waste), stock statement with values and low stock, nightly snapshots and `pnpm stock:snapshot`.
 - Phase 7: suppliers, purchases with lines that move stock, same-day edits, supplier payments and the creditor

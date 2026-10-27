@@ -67,10 +67,10 @@ export class AuthController {
   @ApiOperation({
     summary: 'Staff sign-in',
     description:
-      'Returns a 15-minute access token and sets the httpOnly refresh cookie mcs_rt. Failures are always INVALID_CREDENTIALS; repeated failures back off with 429 TOO_MANY_ATTEMPTS and Retry-After.',
+      'Returns a 15-minute access token and sets the httpOnly refresh cookie mcs_rt plus the session hint cookie mcs_staff (value 1, Path=/, grants nothing). Failures are always INVALID_CREDENTIALS; repeated failures back off with 429 TOO_MANY_ATTEMPTS and Retry-After.',
   })
   @ApiOkResponse({
-    description: 'Signed in; mcs_rt cookie set',
+    description: 'Signed in; mcs_rt and mcs_staff cookies set',
     standardSchema: staffLoginResponseSchema,
   })
   @ApiCsrf()
@@ -99,7 +99,7 @@ export class AuthController {
   @ApiOperation({
     summary: 'New access token from the refresh cookie',
     description:
-      'Reads mcs_rt (subject staff) or mcs_crt (subject customer), rotates it and returns a new access token. Presenting an already-rotated token revokes the whole session family.',
+      'Reads mcs_rt (subject staff) or mcs_crt (subject customer), rotates it and returns a new access token; the matching hint cookie (mcs_staff or mcs_customer) is renewed with it, and both are cleared when the refresh fails. Presenting an already-rotated token revokes the whole session family.',
   })
   @ApiOkResponse({ description: 'Rotated; cookie replaced', standardSchema: accessTokenSchema })
   @ApiCsrf()
@@ -132,7 +132,8 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'End this device session',
-    description: 'Revokes the refresh cookie session and clears it.',
+    description:
+      'Revokes the refresh cookie session and clears it together with its session hint cookie.',
   })
   @ApiNoContentResponse({ description: 'Signed out (also when there was no session)' })
   @ApiCsrf()

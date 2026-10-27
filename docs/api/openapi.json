@@ -31620,7 +31620,7 @@
     },
     "/api/v1/auth/customer/otp/verify": {
       "post": {
-        "description": "Creates the customer on first sign-in. Returns a 30-minute access token (audience customer) and sets the httpOnly refresh cookie mcs_crt.",
+        "description": "Creates the customer on first sign-in. Returns a 30-minute access token (audience customer) and sets the httpOnly refresh cookie mcs_crt plus the session hint cookie mcs_customer (value 1, Path=/, grants nothing).",
         "operationId": "CustomerAuthController_verify_v1",
         "parameters": [
           {
@@ -31718,7 +31718,7 @@
                 }
               }
             },
-            "description": "Signed in; mcs_crt cookie set"
+            "description": "Signed in; mcs_crt and mcs_customer cookies set"
           },
           "400": {
             "content": {
@@ -31769,7 +31769,7 @@
     },
     "/api/v1/auth/logout": {
       "post": {
-        "description": "Revokes the refresh cookie session and clears it.",
+        "description": "Revokes the refresh cookie session and clears it together with its session hint cookie.",
         "operationId": "AuthController_logout_v1",
         "parameters": [
           {
@@ -32034,7 +32034,7 @@
     },
     "/api/v1/auth/refresh": {
       "post": {
-        "description": "Reads mcs_rt (subject staff) or mcs_crt (subject customer), rotates it and returns a new access token. Presenting an already-rotated token revokes the whole session family.",
+        "description": "Reads mcs_rt (subject staff) or mcs_crt (subject customer), rotates it and returns a new access token; the matching hint cookie (mcs_staff or mcs_customer) is renewed with it, and both are cleared when the refresh fails. Presenting an already-rotated token revokes the whole session family.",
         "operationId": "AuthController_refresh_v1",
         "parameters": [
           {
@@ -32254,7 +32254,7 @@
     },
     "/api/v1/auth/staff/login": {
       "post": {
-        "description": "Returns a 15-minute access token and sets the httpOnly refresh cookie mcs_rt. Failures are always INVALID_CREDENTIALS; repeated failures back off with 429 TOO_MANY_ATTEMPTS and Retry-After.",
+        "description": "Returns a 15-minute access token and sets the httpOnly refresh cookie mcs_rt plus the session hint cookie mcs_staff (value 1, Path=/, grants nothing). Failures are always INVALID_CREDENTIALS; repeated failures back off with 429 TOO_MANY_ATTEMPTS and Retry-After.",
         "operationId": "AuthController_staffLogin_v1",
         "parameters": [
           {
@@ -32415,7 +32415,7 @@
                 }
               }
             },
-            "description": "Signed in; mcs_rt cookie set"
+            "description": "Signed in; mcs_rt and mcs_staff cookies set"
           },
           "400": {
             "content": {
@@ -34766,6 +34766,691 @@
           }
         ],
         "summary": "One of my orders",
+        "tags": [
+          "customers: me"
+        ]
+      }
+    },
+    "/api/v1/customers/me/wishlist": {
+      "get": {
+        "description": "Product cards as in the catalogue listing. Products that are hidden or removed are left out.",
+        "operationId": "CustomerMeController_listWishlist_v1",
+        "parameters": [
+          {
+            "description": "Language of resolved fields; English falls back to Bangla",
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "default": "bn",
+              "description": "Language of resolved fields; English falls back to Bangla",
+              "enum": [
+                "bn",
+                "en"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "category": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
+                          "name": {
+                            "example": "ডালা",
+                            "type": "string"
+                          },
+                          "nameBn": {
+                            "example": "ডালা",
+                            "type": "string"
+                          },
+                          "nameEn": {
+                            "example": "Dala",
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "slug": {
+                            "example": "dala",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "nameBn",
+                          "nameEn",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "compareAtPrice": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "id": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
+                      "image": {
+                        "additionalProperties": false,
+                        "nullable": true,
+                        "properties": {
+                          "alt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "height": {
+                            "example": 1067,
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
+                          "url": {
+                            "example": "http://localhost:9010/mrittika-media/products/0196…/0196…/800.webp",
+                            "type": "string"
+                          },
+                          "variants": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "url": {
+                                  "type": "string"
+                                },
+                                "width": {
+                                  "example": 800,
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "width",
+                                "url"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "width": {
+                            "description": "Width of the largest variant",
+                            "example": 1600,
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "variants",
+                          "width",
+                          "height",
+                          "id",
+                          "alt"
+                        ],
+                        "type": "object"
+                      },
+                      "isFeatured": {
+                        "type": "boolean"
+                      },
+                      "isHot": {
+                        "type": "boolean"
+                      },
+                      "kind": {
+                        "enum": [
+                          "DALA",
+                          "ITEM",
+                          "COMBO"
+                        ],
+                        "type": "string"
+                      },
+                      "name": {
+                        "example": "বিফ শাহী ডালা",
+                        "type": "string"
+                      },
+                      "nameBn": {
+                        "example": "বিফ শাহী ডালা",
+                        "type": "string"
+                      },
+                      "nameEn": {
+                        "example": "Beef Shahi Dala",
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "priceFrom": {
+                        "example": "1000.00",
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "slug": {
+                        "example": "beef-shahi-dala",
+                        "type": "string"
+                      },
+                      "stockStatus": {
+                        "enum": [
+                          "IN_STOCK",
+                          "OUT_OF_STOCK",
+                          "PREORDER"
+                        ],
+                        "type": "string"
+                      },
+                      "variants": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            },
+                            "label": {
+                              "example": "৬ জনের",
+                              "type": "string"
+                            },
+                            "labelBn": {
+                              "example": "৬ জনের",
+                              "type": "string"
+                            },
+                            "labelEn": {
+                              "example": "6 persons",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "persons": {
+                              "example": 6,
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            "price": {
+                              "example": "3000.00",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "persons",
+                            "labelBn",
+                            "labelEn",
+                            "label",
+                            "price"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "slug",
+                      "kind",
+                      "nameBn",
+                      "nameEn",
+                      "name",
+                      "priceFrom",
+                      "compareAtPrice",
+                      "stockStatus",
+                      "isHot",
+                      "isFeatured",
+                      "image",
+                      "variants",
+                      "category"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Saved products"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "UNAUTHORIZED or TOKEN_INVALID (customer token required)"
+          }
+        },
+        "security": [
+          {
+            "customer": []
+          }
+        ],
+        "summary": "My wishlist, most recently saved first",
+        "tags": [
+          "customers: me"
+        ]
+      }
+    },
+    "/api/v1/customers/me/wishlist/merge": {
+      "post": {
+        "description": "Called after sign-in with the product ids saved in the browser (at most 100). Existing products are added, unknown ids are skipped, and the merged list is returned.",
+        "operationId": "CustomerMeController_mergeWishlist_v1",
+        "parameters": [
+          {
+            "description": "Language of resolved fields; English falls back to Bangla",
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "default": "bn",
+              "description": "Language of resolved fields; English falls back to Bangla",
+              "enum": [
+                "bn",
+                "en"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "productIds": {
+                    "description": "Product ids saved on the device; unknown or hidden products are skipped",
+                    "example": [
+                      "01970000-0000-7000-8000-000000000001"
+                    ],
+                    "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "productIds"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "category": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
+                          "name": {
+                            "example": "ডালা",
+                            "type": "string"
+                          },
+                          "nameBn": {
+                            "example": "ডালা",
+                            "type": "string"
+                          },
+                          "nameEn": {
+                            "example": "Dala",
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "slug": {
+                            "example": "dala",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "nameBn",
+                          "nameEn",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "compareAtPrice": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "id": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
+                      "image": {
+                        "additionalProperties": false,
+                        "nullable": true,
+                        "properties": {
+                          "alt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "height": {
+                            "example": 1067,
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
+                          "url": {
+                            "example": "http://localhost:9010/mrittika-media/products/0196…/0196…/800.webp",
+                            "type": "string"
+                          },
+                          "variants": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "url": {
+                                  "type": "string"
+                                },
+                                "width": {
+                                  "example": 800,
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "width",
+                                "url"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "width": {
+                            "description": "Width of the largest variant",
+                            "example": 1600,
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "variants",
+                          "width",
+                          "height",
+                          "id",
+                          "alt"
+                        ],
+                        "type": "object"
+                      },
+                      "isFeatured": {
+                        "type": "boolean"
+                      },
+                      "isHot": {
+                        "type": "boolean"
+                      },
+                      "kind": {
+                        "enum": [
+                          "DALA",
+                          "ITEM",
+                          "COMBO"
+                        ],
+                        "type": "string"
+                      },
+                      "name": {
+                        "example": "বিফ শাহী ডালা",
+                        "type": "string"
+                      },
+                      "nameBn": {
+                        "example": "বিফ শাহী ডালা",
+                        "type": "string"
+                      },
+                      "nameEn": {
+                        "example": "Beef Shahi Dala",
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "priceFrom": {
+                        "example": "1000.00",
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "slug": {
+                        "example": "beef-shahi-dala",
+                        "type": "string"
+                      },
+                      "stockStatus": {
+                        "enum": [
+                          "IN_STOCK",
+                          "OUT_OF_STOCK",
+                          "PREORDER"
+                        ],
+                        "type": "string"
+                      },
+                      "variants": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            },
+                            "label": {
+                              "example": "৬ জনের",
+                              "type": "string"
+                            },
+                            "labelBn": {
+                              "example": "৬ জনের",
+                              "type": "string"
+                            },
+                            "labelEn": {
+                              "example": "6 persons",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "persons": {
+                              "example": 6,
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            "price": {
+                              "example": "3000.00",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "persons",
+                            "labelBn",
+                            "labelEn",
+                            "label",
+                            "price"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "slug",
+                      "kind",
+                      "nameBn",
+                      "nameEn",
+                      "name",
+                      "priceFrom",
+                      "compareAtPrice",
+                      "stockStatus",
+                      "isHot",
+                      "isFeatured",
+                      "image",
+                      "variants",
+                      "category"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Merged wishlist"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "VALIDATION_FAILED: more than 100 ids, an id that is not a uuid, unknown fields"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "UNAUTHORIZED or TOKEN_INVALID (customer token required)"
+          }
+        },
+        "security": [
+          {
+            "customer": []
+          }
+        ],
+        "summary": "Merge the device wishlist into my account",
+        "tags": [
+          "customers: me"
+        ]
+      }
+    },
+    "/api/v1/customers/me/wishlist/{productId}": {
+      "delete": {
+        "description": "Idempotent: removing a product that is not saved also answers 204.",
+        "operationId": "CustomerMeController_removeFromWishlist_v1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "productId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "UNAUTHORIZED or TOKEN_INVALID (customer token required)"
+          }
+        },
+        "security": [
+          {
+            "customer": []
+          }
+        ],
+        "summary": "Remove a product from my wishlist",
+        "tags": [
+          "customers: me"
+        ]
+      },
+      "put": {
+        "description": "Idempotent: saving a product that is already saved changes nothing.",
+        "operationId": "CustomerMeController_addToWishlist_v1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "productId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "UNAUTHORIZED or TOKEN_INVALID (customer token required)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "NOT_FOUND: unknown, hidden or removed product"
+          }
+        },
+        "security": [
+          {
+            "customer": []
+          }
+        ],
+        "summary": "Save a product to my wishlist",
         "tags": [
           "customers: me"
         ]

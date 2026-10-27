@@ -14,6 +14,7 @@ import {
   loginStaff,
   ORIGIN,
   refreshCookie,
+  setCookieLine,
   STAFF_PASSWORD,
   uniqueEmail,
   withCsrf,
@@ -311,6 +312,54 @@ describe('logout', () => {
       .expect(401);
     await refresh(phone.cookie).expect(401);
     await refresh(laptop.cookie).expect(401);
+  });
+});
+
+describe('session hint cookie', () => {
+  function expectHint(response: request.Response): void {
+    const hint = setCookieLine(response, 'mcs_staff');
+    expect(hint).toMatch(/^mcs_staff=1;/);
+    expect(hint).toMatch(/HttpOnly/);
+    expect(hint).toMatch(/SameSite=Lax/);
+    expect(hint).toMatch(/Path=\/;/);
+    const expires = (line: string | undefined) => /Expires=([^;]+)/.exec(line ?? '')?.[1];
+    expect(expires(hint)).toBeDefined();
+    expect(expires(hint)).toBe(expires(setCookieLine(response, 'mcs_rt')));
+  }
+
+  function expectHintCleared(response: request.Response): void {
+    const hint = setCookieLine(response, 'mcs_staff');
+    expect(hint).toMatch(/^mcs_staff=;/);
+    expect(hint).toMatch(/Path=\/;/);
+    expect(hint).toMatch(/Expires=Thu, 01 Jan 1970/);
+  }
+
+  it('sets mcs_staff with the refresh cookie on login and renews it on refresh', async () => {
+    const user = await createStaff(kit);
+    const signedIn = await login(user.email, STAFF_PASSWORD).expect(200);
+    expectHint(signedIn);
+    expect(setCookieLine(signedIn, 'mcs_customer')).toBeUndefined();
+    expectHint(await refresh(refreshCookie(signedIn)).expect(200));
+  });
+
+  it('clears mcs_staff on logout, logout-all and a failed refresh', async () => {
+    const user = await createStaff(kit);
+    const first = await loginStaff(kit, user.email);
+    expectHintCleared(
+      await withCsrf(request(server()).post('/api/v1/auth/logout'))
+        .set('Cookie', first.cookie)
+        .send({ subject: 'staff' })
+        .expect(204),
+    );
+    expectHintCleared(await refresh(first.cookie).expect(401));
+
+    const second = await loginStaff(kit, user.email);
+    expectHintCleared(
+      await request(server())
+        .post('/api/v1/auth/logout-all')
+        .set(...bearer(second.accessToken))
+        .expect(204),
+    );
   });
 });
 

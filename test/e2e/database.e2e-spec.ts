@@ -65,6 +65,7 @@ describe('migrations', () => {
       'media_storage',
       'orders_checkout',
       'order_locale',
+      'customer_wishlist',
     ]);
     expect(migrations.every((m) => m.finished)).toBe(true);
   });

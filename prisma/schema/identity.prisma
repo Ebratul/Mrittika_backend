@@ -104,10 +104,11 @@ model Customer {
   updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
   deletedAt    DateTime? @db.Timestamptz(3)
 
-  addresses     CustomerAddress[] @relation("CustomerAddresses")
-  refreshTokens RefreshToken[]    @relation("CustomerRefreshTokens")
-  orders        Order[]           @relation("CustomerOrders")
-  eventBookings EventBooking[]    @relation("CustomerBookings")
+  addresses     CustomerAddress[]      @relation("CustomerAddresses")
+  refreshTokens RefreshToken[]         @relation("CustomerRefreshTokens")
+  orders        Order[]                @relation("CustomerOrders")
+  eventBookings EventBooking[]         @relation("CustomerBookings")
+  wishlistItems CustomerWishlistItem[] @relation("CustomerWishlistItems")
 
   @@index([phone(ops: raw("gin_trgm_ops"))], type: Gin, map: "Customer_phone_trgm_idx")
 }
@@ -131,6 +132,20 @@ model CustomerAddress {
   @@unique([customerId], map: "CustomerAddress_one_default_key", where: raw("(\"isDefault\" AND (\"deletedAt\" IS NULL))"))
   @@index([customerId])
   @@index([zoneId])
+}
+
+/// A product the customer saved for later. Rows are only inserted and deleted, so there is no updatedAt.
+model CustomerWishlistItem {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  customerId String   @db.Uuid
+  productId  String   @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  customer Customer @relation("CustomerWishlistItems", fields: [customerId], references: [id], onDelete: Cascade)
+  product  Product  @relation("ProductWishlistItems", fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, productId])
+  @@index([productId])
 }
 
 /// Login codes for customers. codeHash is HMAC-SHA256(code, OTP_PEPPER); ipHash is the same HMAC of the

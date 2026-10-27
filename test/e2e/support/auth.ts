@@ -116,6 +116,13 @@ export async function createStaff(
   });
 }
 
+/** The whole Set-Cookie line for `name`, attributes included. */
+export function setCookieLine(response: Response, name: string): string | undefined {
+  return ([] as string[])
+    .concat(response.headers['set-cookie'] ?? [])
+    .find((line) => line.startsWith(`${name}=`));
+}
+
 /** The refresh cookie as "name=value", ready for a Cookie header. */
 export function refreshCookie(response: Response, name = 'mcs_rt'): string {
   const raw = ([] as string[]).concat(response.headers['set-cookie'] ?? []);

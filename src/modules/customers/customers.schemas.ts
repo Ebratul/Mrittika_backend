@@ -107,3 +107,18 @@ export const blockSchema = z
 export type BlockBody = z.infer<typeof blockSchema>;
 
 export const idParamSchema = z.uuid();
+
+export const WISHLIST_MERGE_MAX = 100;
+
+export const wishlistMergeSchema = z
+  .object({
+    productIds: z
+      .array(z.uuid())
+      .max(WISHLIST_MERGE_MAX)
+      .meta({
+        description: 'Product ids saved on the device; unknown or hidden products are skipped',
+        example: ['01970000-0000-7000-8000-000000000001'],
+      }),
+  })
+  .strict();
+export type WishlistMergeBody = z.infer<typeof wishlistMergeSchema>;

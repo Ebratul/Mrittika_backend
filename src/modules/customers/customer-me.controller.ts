@@ -8,6 +8,8 @@ import {
   Param,
   Patch,
   Post,
+  Put,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -23,6 +25,12 @@ import { z } from 'zod';
 import { Audiences, CurrentCustomer } from '../../common/auth/decorators.js';
 import { Audience, type CustomerPrincipal } from '../../common/auth/principal.js';
 import { ApiErrors } from '../auth/api-docs.js';
+import {
+  type LocaleQuery,
+  localeQuerySchema,
+  type ProductCard,
+  productCardSchema,
+} from '../catalog/catalog.schemas.js';
 import { AddressesService } from './addresses.service.js';
 import {
   type AddressCreateBody,
@@ -36,8 +44,11 @@ import {
   profileSchema,
   type ProfileUpdateBody,
   profileUpdateSchema,
+  type WishlistMergeBody,
+  wishlistMergeSchema,
 } from './customers.schemas.js';
 import { CustomersService } from './customers.service.js';
+import { WishlistService } from './wishlist.service.js';
 
 @ApiTags('customers: me')
 @ApiBearerAuth('customer')
@@ -48,6 +59,7 @@ export class CustomerMeController {
   constructor(
     private readonly customers: CustomersService,
     private readonly addresses: AddressesService,
+    private readonly wishlist: WishlistService,
   ) {}
 
   @Get()
@@ -119,5 +131,71 @@ export class CustomerMeController {
     @Param('id', { schema: idParamSchema }) id: string,
   ): Promise<void> {
     return this.addresses.remove(customer.id, id);
+  }
+
+  @Get('wishlist')
+  @ApiOperation({
+    summary: 'My wishlist, most recently saved first',
+    description:
+      'Product cards as in the catalogue listing. Products that are hidden or removed are left out.',
+  })
+  @ApiOkResponse({ description: 'Saved products', standardSchema: z.array(productCardSchema) })
+  @ApiErrors([400, 'VALIDATION_FAILED'])
+  listWishlist(
+    @CurrentCustomer() customer: CustomerPrincipal,
+    @Query({ schema: localeQuerySchema }) query: LocaleQuery,
+  ): Promise<ProductCard[]> {
+    return this.wishlist.list(customer.id, query.locale);
+  }
+
+  @Put('wishlist/:productId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Save a product to my wishlist',
+    description: 'Idempotent: saving a product that is already saved changes nothing.',
+  })
+  @ApiParam({ name: 'productId', format: 'uuid' })
+  @ApiNoContentResponse({ description: 'Saved' })
+  @ApiErrors([404, 'NOT_FOUND: unknown, hidden or removed product'])
+  addToWishlist(
+    @CurrentCustomer() customer: CustomerPrincipal,
+    @Param('productId', { schema: idParamSchema }) productId: string,
+  ): Promise<void> {
+    return this.wishlist.add(customer.id, productId);
+  }
+
+  @Delete('wishlist/:productId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Remove a product from my wishlist',
+    description: 'Idempotent: removing a product that is not saved also answers 204.',
+  })
+  @ApiParam({ name: 'productId', format: 'uuid' })
+  @ApiNoContentResponse({ description: 'Removed' })
+  removeFromWishlist(
+    @CurrentCustomer() customer: CustomerPrincipal,
+    @Param('productId', { schema: idParamSchema }) productId: string,
+  ): Promise<void> {
+    return this.wishlist.remove(customer.id, productId);
+  }
+
+  @Post('wishlist/merge')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Merge the device wishlist into my account',
+    description:
+      'Called after sign-in with the product ids saved in the browser (at most 100). Existing products are added, unknown ids are skipped, and the merged list is returned.',
+  })
+  @ApiOkResponse({ description: 'Merged wishlist', standardSchema: z.array(productCardSchema) })
+  @ApiErrors([
+    400,
+    'VALIDATION_FAILED: more than 100 ids, an id that is not a uuid, unknown fields',
+  ])
+  mergeWishlist(
+    @CurrentCustomer() customer: CustomerPrincipal,
+    @Body({ schema: wishlistMergeSchema }) body: WishlistMergeBody,
+    @Query({ schema: localeQuerySchema }) query: LocaleQuery,
+  ): Promise<ProductCard[]> {
+    return this.wishlist.merge(customer.id, body.productIds, query.locale);
   }
 }

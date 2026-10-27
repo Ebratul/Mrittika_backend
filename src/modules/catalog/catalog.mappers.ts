@@ -17,6 +17,13 @@ export const CARD_INCLUDE = {
   variants: { where: { deletedAt: null, isActive: true }, orderBy: { persons: 'asc' } },
 } as const satisfies Prisma.ProductInclude;
 
+// A sub-category is only as visible as its parent: hiding "Dala" hides everything under it.
+export const LIVE_CATEGORY: Prisma.CategoryWhereInput = {
+  isActive: true,
+  deletedAt: null,
+  OR: [{ parentId: null }, { parent: { isActive: true, deletedAt: null } }],
+};
+
 export type CardRow = Product & {
   category: Pick<Category, 'id' | 'slug' | 'nameBn' | 'nameEn'>;
   images: ProductImage[];
