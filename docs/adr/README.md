@@ -3,13 +3,16 @@
 One file per decision, numbered, never renumbered. A changed decision gets a new ADR that supersedes the old
 one; the old one stays with its status updated. Any new dependency is recorded here before it is added.
 
-| #                                            | Title                                          | Status   |
-| -------------------------------------------- | ---------------------------------------------- | -------- |
-| [0001](0001-stack.md)                        | Stack and pinned versions for this repo        | Accepted |
-| [0002](0002-two-repo-openapi-contract.md)    | Two repositories linked by an OpenAPI contract | Accepted |
-| [0003](0003-uuidv7-ids.md)                   | UUIDv7 primary keys                            | Accepted |
-| [0004](0004-decimal-money-and-quantities.md) | Decimal for money and stock quantities         | Accepted |
-| [0005](0005-soft-delete.md)                  | Soft delete through a Prisma client extension  | Accepted |
+| #                                            | Title                                             | Status   |
+| -------------------------------------------- | ------------------------------------------------- | -------- |
+| [0001](0001-stack.md)                        | Stack and pinned versions for this repo           | Accepted |
+| [0002](0002-two-repo-openapi-contract.md)    | Two repositories linked by an OpenAPI contract    | Accepted |
+| [0003](0003-uuidv7-ids.md)                   | UUIDv7 primary keys                               | Accepted |
+| [0004](0004-decimal-money-and-quantities.md) | Decimal for money and stock quantities            | Accepted |
+| [0005](0005-soft-delete.md)                  | Soft delete through a Prisma client extension     | Accepted |
+| [0006](0006-domain-decisions-phase-3.md)     | Domain decisions accepted after the schema review | Accepted |
+| [0007](0007-opaque-refresh-tokens.md)        | Opaque, rotating refresh tokens                   | Accepted |
+| [0008](0008-cookies-and-csrf.md)             | Refresh cookies and CSRF protection               | Accepted |
 
 ## Template
 

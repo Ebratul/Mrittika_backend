@@ -28,6 +28,22 @@ function notFoundOutside(prefix: string): RequestHandler {
   };
 }
 
+// Behind a proxy with TRUST_PROXY=false every client shares the proxy's IP, so per-IP limits (sign-in, OTP)
+// apply to everyone at once. Said once, at the first forwarded request.
+function warnOnUntrustedProxy(logger: Logger): RequestHandler {
+  let warned = false;
+  return (req, _res, next) => {
+    if (!warned && req.headers['x-forwarded-for'] !== undefined) {
+      warned = true;
+      logger.warn(
+        'X-Forwarded-For received but TRUST_PROXY=false: rate limits see the proxy address for every client',
+        'AppSetup',
+      );
+    }
+    next();
+  };
+}
+
 export function configureApp(app: NestExpressApplication): void {
   const config = app.get(AppConfig);
   const prefix = config.get('API_PREFIX');
@@ -38,6 +54,7 @@ export function configureApp(app: NestExpressApplication): void {
   // Off by default: X-Forwarded-For decides the client IP the rate limiter counts.
   app.set('trust proxy', config.get('TRUST_PROXY'));
   app.use(requestIdMiddleware);
+  if (config.get('TRUST_PROXY') === false) app.use(warnOnUntrustedProxy(app.get(Logger)));
   app.use(notFoundOutside(prefix));
   // Default CSP also covers Swagger UI: its scripts are files and it only inlines styles.
   app.use(helmet());

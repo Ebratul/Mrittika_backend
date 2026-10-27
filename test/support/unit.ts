@@ -8,6 +8,8 @@ export function testConfig(overrides: NodeJS.ProcessEnv = {}): AppConfig {
     parseEnv({
       DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
       REDIS_URL: 'redis://localhost:6379',
+      JWT_ACCESS_SECRET: 'unit-access-secret-0123456789abcdefghijklmnopqrstuvwxyz',
+      OTP_PEPPER: 'unit-otp-pepper-0123456789abcdefghijklmnopqrstuvwxyz',
       ...overrides,
     }),
   );

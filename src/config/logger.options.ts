@@ -27,7 +27,8 @@ export function loggerOptions(config: AppConfig): Params {
         req: (req: { id: unknown; method: string; url: string; remoteAddress?: string }) => ({
           id: req.id,
           method: req.method,
-          url: req.url,
+          // Query strings carry search terms such as phone numbers and emails.
+          url: req.url.split('?')[0],
           remoteAddress: req.remoteAddress,
         }),
         res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),

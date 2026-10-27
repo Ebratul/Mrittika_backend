@@ -16,19 +16,20 @@ Prisma files are the source of truth; `test/e2e/database.e2e-spec.ts` fails when
 | Translatable text          | Pairs: `nameBn` required, `nameEn` optional (also `title*`, `description*`, `subtitle*`, `body*`, `caption*`, `ctaLabel*`, `tagline*`, `address*`). English pages fall back to Bangla. Exceptions with a required English name, used in English exports and the business card: `InventoryItem.nameEn`, `ExpenseCategory.nameEn`, `BusinessProfile.nameEn`           | business-rules.md §3                                                                                    |
 | Timestamps                 | `createdAt` and `updatedAt` everywhere, except append-only `AuditLog` and `OrderStatusHistory` (`createdAt` only)                                                                                                                                                                                                                                                   | History rows are never edited                                                                           |
 | Soft delete                | `deletedAt DateTime?` on records an admin can remove (see the table below); orders and bookings are cancelled, not deleted                                                                                                                                                                                                                                          | [ADR 0005](adr/0005-soft-delete.md)                                                                     |
-| Closed sets                | Postgres enums (19)                                                                                                                                                                                                                                                                                                                                                 | Invalid values cannot be stored                                                                         |
+| Closed sets                | Postgres enums (20)                                                                                                                                                                                                                                                                                                                                                 | Invalid values cannot be stored                                                                         |
 | Relations                  | Every relation is named (`@relation("OrderPayments")`) and states `onDelete`                                                                                                                                                                                                                                                                                        | Readable migrations and no accidental cascades                                                          |
 | `onDelete` policy          | `Cascade` only for rows owned by their parent (variants, images, dala contents, menu items, order items, status history, purchase lines, refresh tokens, addresses, gallery images). `SetNull` for optional links whose loss must not delete history (rider, zone, staff author, catalog links on order lines). `Restrict` for everything money or stock depends on | A deleted product must never delete an order line; a customer with orders cannot be removed by accident |
 | Indexes                    | Every foreign key column leads an index (checked by the e2e suite), plus the query indexes listed under [Indexes](#indexes)                                                                                                                                                                                                                                         | Joins and the admin's date-range reports                                                                |
-| Rules Prisma can't express | Check constraints in `prisma/migrations/*_check_constraints` (55), named `<Table>_<rule>_check`                                                                                                                                                                                                                                                                     | The database rejects bad data even if a service has a bug                                               |
+| Rules Prisma can't express | Check constraints in `prisma/migrations/*_check_constraints` and `*_auth_hardening` (59), named `<Table>_<rule>_check`                                                                                                                                                                                                                                              | The database rejects bad data even if a service has a bug                                               |
 
 ## Migrations
 
-| Migration                          | What it does                                                                                                             |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `20261027051431_init_schema`       | All 42 tables, 19 enums, foreign keys, unique and B-tree indexes, partial unique indexes                                 |
-| `20261027051433_search_trgm`       | `CREATE EXTENSION pg_trgm`; GIN trigram indexes on `Product.nameBn`, `Product.nameEn`, `Customer.phone` (Phase 5 search) |
-| `20261027051500_check_constraints` | Hand-written check constraints (below)                                                                                   |
+| Migration                          | What it does                                                                                                                                    |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20261027051431_init_schema`       | All 42 tables, 19 enums, foreign keys, unique and B-tree indexes, partial unique indexes                                                        |
+| `20261027051433_search_trgm`       | `CREATE EXTENSION pg_trgm`; GIN trigram indexes on `Product.nameBn`, `Product.nameEn`, `Customer.phone` (Phase 5 search)                        |
+| `20261027051500_check_constraints` | Hand-written check constraints (below)                                                                                                          |
+| `20261027062553_auth_hardening`    | Phase 4: token versions, login backoff fields, temporary passwords, customer sessions and blocking (`RefreshSubject`), OTP IP hash; four checks |
 
 The trigram indexes are declared in the schema (`@@index([nameBn(ops: raw("gin_trgm_ops"))], type: Gin)`), so
 `prisma migrate dev` does not try to drop them. Prisma does not track check constraints, so later migrations
@@ -40,13 +41,13 @@ the schema agree.
 
 ### Identity
 
-| Model             | Purpose                                                                                                                                                                                                  | Soft delete  |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `User`            | Staff account (`UserRole`). `email` unique and stored lowercased. `riderId` links a RIDER user to their `Rider` row (1–1; a check constraint allows it only for role RIDER)                              | yes          |
-| `RefreshToken`    | One row per issued refresh token, stored as a hash. `familyId` groups a rotation chain; `replacedById` points at the successor                                                                           | no (expires) |
-| `Customer`        | A customer, identified by `phone` (unique, `^01[3-9][0-9]{8}$`; `Order.contactPhone`, `Rider.phone` and `OtpCode.phone` have the same check). Order counts and lifetime value are computed, never stored | yes          |
-| `CustomerAddress` | Saved addresses, each in a `DeliveryZone`. A partial unique index allows one live default address per customer                                                                                           | yes          |
-| `OtpCode`         | Phone login codes (hash only), with attempts and expiry                                                                                                                                                  | no (expires) |
+| Model             | Purpose                                                                                                                                                                                                                                                                                                                                                                                 | Soft delete  |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `User`            | Staff account (`UserRole`). `email` unique and stored lowercased. `riderId` links a RIDER user to their `Rider` row (1–1; a check constraint allows it only for role RIDER). `tokenVersion` is copied into access tokens and bumped to end sessions; `failedLoginCount`, `lastFailedLoginAt`, `lockedUntil` mirror the sign-in backoff; `mustChangePassword` marks a temporary password | yes          |
+| `RefreshToken`    | One row per issued refresh token (sha256 of the opaque value). `subjectType` (`RefreshSubject`) says whether `userId` or `customerId` is set (check). `familyId` groups one sign-in's rotation chain with a shared `expiresAt`; `replacedById` points at the successor (ADR 0007)                                                                                                       | no (expires) |
+| `Customer`        | A customer, identified by `phone` (unique, `^01[3-9][0-9]{8}$`; `Order.contactPhone`, `Rider.phone` and `OtpCode.phone` have the same check). `isBlocked` stops sign-in; `tokenVersion` ends sessions; `lastLoginAt` is the last OTP sign-in. Order counts and lifetime value are computed, never stored                                                                                | yes          |
+| `CustomerAddress` | Saved addresses, each in a `DeliveryZone`. A partial unique index allows one live default address per customer                                                                                                                                                                                                                                                                          | yes          |
+| `OtpCode`         | Phone login codes: `codeHash` = HMAC-SHA256(code, `OTP_PEPPER`), `ipHash` the same HMAC of the requesting IP; 5 minutes, 5 attempts, single use                                                                                                                                                                                                                                         | no (expires) |
 
 ### Catalog
 
@@ -130,6 +131,7 @@ while the order is `PENDING_CONFIRMATION` or `CANCELLED`; a cancelled order has 
 | --------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `UserRole`            | SUPER_ADMIN, MANAGER, ACCOUNTANT, KITCHEN, RIDER                                                                     |
 | `OtpPurpose`          | LOGIN                                                                                                                |
+| `RefreshSubject`      | USER, CUSTOMER                                                                                                       |
 | `CategoryType`        | DALA, A_LA_CARTE, SEASONAL, PROGRAM, SET                                                                             |
 | `ProductKind`         | DALA, ITEM, COMBO                                                                                                    |
 | `StockStatus`         | IN_STOCK, OUT_OF_STOCK, PREORDER                                                                                     |
@@ -216,28 +218,28 @@ rerun never overwrites the owner's edits. `pnpm db:seed:demo` adds one demo cash
 
 ## Requirements → models
 
-There is no separate SRS yet; these are the features from PROJECT_PLAN.md §1–2 and business-rules.md.
+Requirement ids refer to [SRS.md](SRS.md).
 
-| Requirement                                                   | Models                                                                            |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Bilingual catalog with categories, HOT and featured items     | Category, Product, ProductImage                                                   |
-| Dala packages for 2/3/4/6/8/10 persons, each with its price   | Product (kind DALA), ProductVariant, DalaComponent                                |
-| Program Menu tiers and booking requests                       | ProgramMenu, ProgramMenuItem, EventBooking                                        |
-| Set Menu with per-person price and minimum quantity           | SetMenu, SetMenuItem                                                              |
-| Guest checkout by phone, saved addresses, OTP login           | Customer, CustomerAddress, OtpCode                                                |
-| Order without delivery charge; admin sets it and confirms     | Order (deliveryCharge null, check constraints), OrderStatusHistory                |
-| Order number sequence replacing the cash memo number          | Counter, Order.orderNo                                                            |
-| Split payments, advances, bKash/Nagad trxId, refunds          | Payment                                                                           |
-| Riders, delivery zones with suggested charge, rider payouts   | Rider, DeliveryZone, RiderPayout, User.riderId                                    |
-| Daily Cash Book                                               | Order, OrderItem, Payment, RiderPayout, Purchase, SupplierPayment                 |
-| Daily Accounts (sale, purchase columns, expense columns, net) | Order, Purchase (PurchaseCategory), Expense, ExpenseCategory                      |
-| Recurring Marketing and Daily Cost                            | RecurringExpense, Expense                                                         |
-| Stock statement, low-stock warning                            | InventoryItem, StockMovement, StockDaySnapshot                                    |
-| Creditors                                                     | Supplier, Purchase, PurchaseLine, SupplierPayment                                 |
-| Staff roles and sessions                                      | User, RefreshToken                                                                |
-| Home slider, gallery, reviews, about/policy/terms, contact    | HeroSlide, GalleryAlbum, GalleryImage, Review, Page, BusinessProfile, SiteSetting |
-| Audit trail of admin changes                                  | AuditLog                                                                          |
-| SMS / WhatsApp / email to customers                           | Notification                                                                      |
+| Requirement         | Feature                                                                | Models                                                                            |
+| ------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| FR-10, FR-11, FR-15 | Bilingual catalogue with categories, HOT and featured items, search    | Category, Product, ProductImage                                                   |
+| FR-12               | Dala packages for 2/3/4/6/8/10 persons, each with its price            | Product (kind DALA), ProductVariant, DalaComponent                                |
+| FR-13, FR-27        | Program Menu tiers and booking requests                                | ProgramMenu, ProgramMenuItem, EventBooking                                        |
+| FR-14               | Set Menu with per-person price and minimum quantity                    | SetMenu, SetMenuItem                                                              |
+| FR-05–FR-08         | OTP sign-in, guest checkout by phone, profile and addresses            | Customer, CustomerAddress, OtpCode                                                |
+| FR-20–FR-22         | Order without delivery charge; admin sets it and confirms; status flow | Order (deliveryCharge null, check constraints), OrderStatusHistory                |
+| FR-23               | Order number sequence replacing the cash memo number                   | Counter, Order.orderNo                                                            |
+| FR-24               | Split payments, advances, bKash/Nagad trxId, refunds                   | Payment                                                                           |
+| FR-25               | Riders, delivery zones with suggested charge, rider payouts            | Rider, DeliveryZone, RiderPayout, User.riderId                                    |
+| FR-30               | Daily Cash Book                                                        | Order, OrderItem, Payment, RiderPayout, Purchase, SupplierPayment                 |
+| FR-31               | Daily Accounts (sale, purchase columns, expense columns, net)          | Order, Purchase (PurchaseCategory), Expense, ExpenseCategory                      |
+| FR-34               | Recurring Marketing and Daily Cost                                     | RecurringExpense, Expense                                                         |
+| FR-35               | Stock statement, low-stock warning                                     | InventoryItem, StockMovement, StockDaySnapshot                                    |
+| FR-32, FR-33        | Purchases and creditors                                                | Supplier, Purchase, PurchaseLine, SupplierPayment                                 |
+| FR-01–FR-04         | Staff sign-in, roles and sessions                                      | User, RefreshToken                                                                |
+| FR-40–FR-44         | Home slider, gallery, reviews, about/policy/terms, contact, settings   | HeroSlide, GalleryAlbum, GalleryImage, Review, Page, BusinessProfile, SiteSetting |
+| FR-09, NFR-08       | Audit trail of admin changes                                           | AuditLog                                                                          |
+| FR-21               | SMS / WhatsApp / email to customers                                    | Notification                                                                      |
 
 ## ERD
 
@@ -256,13 +258,21 @@ erDiagram
     Boolean isActive
     Timestamptz lastLoginAt "nullable"
     Uuid riderId FK,UK "nullable"
+    Int tokenVersion
+    Timestamptz passwordChangedAt "nullable"
+    Int failedLoginCount
+    Timestamptz lastFailedLoginAt "nullable"
+    Timestamptz lockedUntil "nullable"
+    Boolean mustChangePassword
     Timestamptz createdAt
     Timestamptz updatedAt
     Timestamptz deletedAt "nullable"
   }
   RefreshToken {
     Uuid id PK
-    Uuid userId FK
+    RefreshSubject subjectType
+    Uuid userId FK "nullable"
+    Uuid customerId FK "nullable"
     String tokenHash UK
     Uuid familyId
     Timestamptz expiresAt
@@ -279,6 +289,9 @@ erDiagram
     String name "nullable"
     String email "nullable"
     String notes "nullable"
+    Timestamptz lastLoginAt "nullable"
+    Boolean isBlocked
+    Int tokenVersion
     Timestamptz createdAt
     Timestamptz updatedAt
     Timestamptz deletedAt "nullable"
@@ -299,6 +312,7 @@ erDiagram
     Uuid id PK
     String phone
     String codeHash
+    String ipHash "nullable"
     OtpPurpose purpose
     Timestamptz expiresAt
     Int attempts
@@ -795,7 +809,8 @@ erDiagram
     Timestamptz updatedAt
   }
   Rider |o--o| User : UserRider
-  User ||--o{ RefreshToken : UserRefreshTokens
+  User |o--o{ RefreshToken : UserRefreshTokens
+  Customer |o--o{ RefreshToken : CustomerRefreshTokens
   RefreshToken |o--o| RefreshToken : RefreshTokenRotation
   Customer ||--o{ CustomerAddress : CustomerAddresses
   DeliveryZone ||--o{ CustomerAddress : ZoneAddresses

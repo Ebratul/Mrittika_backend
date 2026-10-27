@@ -1,6 +1,7 @@
 import argon2 from 'argon2';
 import { z } from 'zod';
 
+import { ARGON2_OPTIONS } from '../../src/common/auth/argon2-options.js';
 import {
   Prisma,
   type PrismaClient,
@@ -73,7 +74,7 @@ async function seedSuperAdmin(prisma: PrismaClient, admin: SeedAdmin): Promise<v
   await prisma.user.create({
     data: {
       email: admin.email,
-      passwordHash: await argon2.hash(admin.password, { type: argon2.argon2id }),
+      passwordHash: await argon2.hash(admin.password, ARGON2_OPTIONS),
       name: 'Super Admin',
       role: UserRole.SUPER_ADMIN,
     },

@@ -7,6 +7,21 @@ Versions follow [Semantic Versioning](https://semver.org/); v1.0.0 is tagged at 
 
 ### Added
 
+- Phase 4: staff sign-in (email + argon2id password) with 15-minute access tokens and rotating opaque refresh
+  tokens in the httpOnly `mcs_rt` cookie; reuse detection revokes the session family; `tokenVersion` ends all
+  sessions on logout-all, password change, role change, deactivation and reset.
+- Phase 4: customer SMS sign-in (6-digit codes stored as HMAC, 5 minutes, 5 attempts, per-phone and per-IP
+  limits, no enumeration) with the `mcs_crt` cookie; `SmsProvider` with a development console provider.
+- Phase 4: global auth guard (protected by default, staff audience by default), permission map in
+  `src/common/auth/permissions.ts` with `@Permissions` / `@Roles`, CSRF guard on cookie routes, sign-in backoff
+  and temporary lock, Redis-backed rate limiting.
+- Phase 4: `/customers/me` profile and addresses; `/admin/staff` (temporary passwords, last SUPER_ADMIN
+  protection, rider links); `/admin/customers` (phone or name search, block/unblock, notes); audit interceptor
+  with secret redaction and `/admin/audit`.
+- Phase 4: sign-in backoff per account and client network with an account-wide hourly cap, counted atomically
+  before the password check; `pnpm auth:unlock`; site-wide OTP SMS cap.
+- Phase 4: migration `auth_hardening`; `docs/SECURITY.md`, `docs/API_SPEC.md`, `docs/SRS.md`, ADRs 0006–0008; e2e
+  suites for staff auth, customer OTP, the role matrix, admin and addresses with coverage thresholds.
 - Phase 3: complete Prisma schema in `prisma/schema/*.prisma`: 42 models and 19 enums for identity, catalog,
   menus, orders, delivery and events, inventory and purchases, expenses, content and system; UUIDv7 ids,
   `Decimal(12,2)` money, `Decimal(12,3)` stock quantities.
@@ -29,12 +44,17 @@ Versions follow [Semantic Versioning](https://semver.org/); v1.0.0 is tagged at 
 - Phase 2: CI jobs for quality, tests, build (including the Docker image) and the OpenAPI contract check.
 - Phase 2: `docs/architecture.md`.
 - Phase 1: project plan, business rules, ADRs 0001–0002, progress tracker and phase-01 plan in `docs/`.
-- Phase 1: CLAUDE.md, Claude Code subagents, `/phase`, `/review` and `/ship` commands, project permissions.
+- Phase 1: contributor workflow with per-phase plans, review and release checklists.
 - Phase 1: Prettier, Husky, lint-staged and commitlint; CI, CodeQL and Dependabot workflows; PR and issue templates.
 - Phase 1: pnpm 12.15.0 with exact version pinning, Node 24.22.1 LTS.
 
 ### Changed
 
+- Phase 4: `docs/rbac.md` is the permission map (checked by a test); `JWT_REFRESH_SECRET` / `JWT_REFRESH_TTL`
+  replaced by `STAFF_REFRESH_TTL` / `CUSTOMER_REFRESH_TTL`; `JWT_ACCESS_SECRET` and `OTP_PEPPER` are required; the
+  seed creates the first SUPER_ADMIN only while none exists.
+- Phase 4: supplier due includes the amount paid at purchase (business-rules §4.5); accepted domain decisions in
+  ADR 0006.
 - Phase 3: argon2 is installed in Phase 3 for the seed; prisma-erd-generator is not used (ADR 0001, "Phase 3
   revisions"). The seed admin variables are `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`.
 - Phase 2: tests use Vitest instead of Jest, and validation uses Nest 12's built-in Standard Schema support

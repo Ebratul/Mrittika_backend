@@ -42,10 +42,21 @@ const envSchema = z
     REDIS_URL: z.url({ protocol: /^rediss?$/, error: 'must be a redis:// or rediss:// URL' }),
     CORS_ORIGINS: commaList.pipe(z.array(bareOrigin)).default([]),
     TRUST_PROXY: trustProxy.default(false),
-    JWT_ACCESS_SECRET: secret.optional(),
-    JWT_REFRESH_SECRET: secret.optional(),
-    JWT_ACCESS_TTL: duration.optional(),
-    JWT_REFRESH_TTL: duration.optional(),
+    JWT_ACCESS_SECRET: secret,
+    JWT_ACCESS_TTL: duration.default('15m'),
+    CUSTOMER_ACCESS_TTL: duration.default('30m'),
+    STAFF_REFRESH_TTL: duration.default('7d'),
+    CUSTOMER_REFRESH_TTL: duration.default('30d'),
+    // Empty means a host-only cookie for the API's own host.
+    COOKIE_DOMAIN: z
+      .string()
+      .regex(/^\.?[a-z0-9.-]+$/, 'expected a domain such as mrittikacateringservice.com')
+      .optional(),
+    COOKIE_SECURE: booleanFlag.default(true),
+    OTP_PEPPER: secret,
+    OTP_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
+    // Only the console provider exists until the SMS gateway is chosen; SmsModule refuses it in production.
+    SMS_PROVIDER: z.enum(['console']).default('console'),
     CLOUDINARY_CLOUD_NAME: z.string().optional(),
     CLOUDINARY_API_KEY: z.string().optional(),
     CLOUDINARY_API_SECRET: z.string().optional(),
@@ -64,6 +75,13 @@ const envSchema = z
         code: 'custom',
         path: ['SWAGGER_ENABLED'],
         message: 'must be false when NODE_ENV=production',
+      });
+    }
+    if (!env.COOKIE_SECURE) {
+      context.addIssue({
+        code: 'custom',
+        path: ['COOKIE_SECURE'],
+        message: 'must be true when NODE_ENV=production',
       });
     }
     env.CORS_ORIGINS.forEach((origin, index) => {

@@ -19,7 +19,7 @@ body:
     id: phase
     attributes:
       label: Phase
-      description: Which phase in docs/PROJECT_PLAN.md this belongs to, if any
+      description: Which build phase this belongs to, if any (see docs/PROGRESS.md)
   - type: textarea
     id: rules
     attributes:

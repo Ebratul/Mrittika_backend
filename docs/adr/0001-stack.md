@@ -105,6 +105,16 @@ Also from Phase 2:
 - **Prisma preview feature `partialIndexes`.** It lets the schema declare the two partial unique indexes (one default address per customer, one live payment per method and transaction id), so `migrate dev` does not drop them.
   Review it on every Prisma upgrade; it may become GA or change syntax.
 
+## Phase 4 revisions
+
+- **@nestjs/jwt 12.0.3** installed (peer `@nestjs/common ^12`). It signs and verifies HS256 access tokens; secrets
+  are passed per call from `AppConfig`, so `JwtModule.register({})` holds none.
+- **No cookie-parser, no throttler storage package, no password-strength library.** Reading one cookie, a
+  Redis-backed `ThrottlerStorage` on the existing ioredis client, and a short common-password list are a few
+  lines each in `src/`.
+- argon2 parameters are pinned in `src/common/auth/argon2-options.ts` (argon2id, 64 MiB, t = 3, p = 4) and shared
+  by the API and the seed.
+
 ## Consequences
 
 - One language and one toolchain across both repos; strict TypeScript catches contract drift early.

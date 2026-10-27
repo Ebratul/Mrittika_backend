@@ -12,6 +12,8 @@ const OUTPUT = 'docs/api/openapi.json';
 // The document is built without connecting anywhere; these only satisfy env validation.
 process.env.DATABASE_URL ??= 'postgresql://openapi:openapi@localhost:5432/openapi';
 process.env.REDIS_URL ??= 'redis://localhost:6379';
+process.env.JWT_ACCESS_SECRET ??= 'openapi-export-only-0123456789abcdefghijklmnop';
+process.env.OTP_PEPPER ??= 'openapi-export-only-0123456789abcdefghijklmnop';
 process.env.NODE_ENV = 'test';
 process.env.API_PREFIX = 'api';
 process.env.LOG_LEVEL = 'silent';

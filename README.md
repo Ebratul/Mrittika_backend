@@ -40,24 +40,52 @@ pnpm dev              # http://localhost:4000/api/v1/health
 
 To run the API in a container as well: `docker compose up -d --build`.
 
+## Environment
+
+Copy `.env.example` to `.env`. The app validates every key at startup and exits listing the bad ones.
+
+| Key                                                  | Required      | Default                  | Purpose                                                                                     |
+| ---------------------------------------------------- | ------------- | ------------------------ | ------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`, `REDIS_URL`                          | yes           | —                        | Postgres and Redis connections                                                              |
+| `POSTGRES_*`, `REDIS_PASSWORD`, `*_PORT`             | compose       | —                        | Local containers (`docker-compose.yml`)                                                     |
+| `NODE_ENV`                                           | no            | `production`             | `development` enables pretty logs and error messages                                        |
+| `PORT`, `API_PREFIX`                                 | no            | `4000`, `api`            | Routes are `/<API_PREFIX>/v1/...`                                                           |
+| `CORS_ORIGINS`                                       | no            | none                     | Allowed frontend origins (credentials); also the CSRF origin allowlist; https in production |
+| `TRUST_PROXY`                                        | no            | `false`                  | Which proxies to trust for the client IP                                                    |
+| `THROTTLE_TTL`, `THROTTLE_LIMIT`                     | no            | `60000`, `100`           | Global per-IP rate limit                                                                    |
+| `REQUEST_TIMEOUT_MS`, `LOG_LEVEL`, `SWAGGER_ENABLED` | no            | `30000`, `info`, `false` | Swagger must be off in production                                                           |
+| `JWT_ACCESS_SECRET`                                  | yes           | —                        | Signs access tokens; 32+ characters (`openssl rand -base64 48`)                             |
+| `JWT_ACCESS_TTL`, `CUSTOMER_ACCESS_TTL`              | no            | `15m`, `30m`             | Staff / customer access token lifetime                                                      |
+| `STAFF_REFRESH_TTL`, `CUSTOMER_REFRESH_TTL`          | no            | `7d`, `30d`              | Refresh session lifetime per sign-in                                                        |
+| `COOKIE_DOMAIN`                                      | no            | host only                | Refresh cookie domain                                                                       |
+| `COOKIE_SECURE`                                      | no            | `true`                   | Must be `true` in production; `false` only for plain-http local development                 |
+| `OTP_PEPPER`                                         | yes           | —                        | HMAC key for stored OTP codes; 32+ characters                                               |
+| `OTP_TTL_SECONDS`                                    | no            | `300`                    | OTP lifetime (60–900)                                                                       |
+| `SMS_PROVIDER`                                       | no            | `console`                | `console` logs messages (dev/test only); production refuses it until a gateway is added     |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`            | for `db:seed` | —                        | First SUPER_ADMIN, created only while none exists                                           |
+
+Security model, tokens and limits: [docs/SECURITY.md](docs/SECURITY.md). Auth flows and error codes:
+[docs/API_SPEC.md](docs/API_SPEC.md).
+
 ## Scripts
 
-| Script                                               | What it does                                                                     |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `pnpm dev`                                           | Watch mode, loads `.env`                                                         |
-| `pnpm build` / `pnpm start:prod`                     | Compile to `dist/` / run the compiled app                                        |
-| `pnpm lint` / `lint:fix`                             | ESLint (typescript-eslint strict, type-checked)                                  |
-| `pnpm typecheck`                                     | `tsc --noEmit`                                                                   |
-| `pnpm format` / `format:check`                       | Prettier                                                                         |
-| `pnpm test` / `test:watch` / `test:cov`              | Unit tests (Vitest), coverage with thresholds                                    |
-| `pnpm test:e2e`                                      | e2e tests against Postgres and Redis started by Testcontainers (Docker required) |
-| `pnpm db:generate`                                   | Regenerate the Prisma client (also runs after every install)                     |
-| `pnpm db:migrate` / `db:migrate:deploy` / `db:reset` | Create and apply migrations in dev / apply in prod / reset                       |
-| `pnpm db:studio`                                     | Prisma Studio                                                                    |
-| `pnpm db:seed`                                       | Reference data (admin from `SEED_ADMIN_*`, catalog, zones, …); safe to rerun     |
-| `pnpm db:seed:demo`                                  | Demo cash book and stock day for report testing; refuses `NODE_ENV=production`   |
-| `pnpm openapi:export`                                | Write `docs/api/openapi.json`; commit it with any endpoint change                |
-| `pnpm docker:up` / `docker:down` / `docker:logs`     | Local postgres and redis                                                         |
+| Script                                               | What it does                                                                                                      |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                           | Watch mode, loads `.env`                                                                                          |
+| `pnpm build` / `pnpm start:prod`                     | Compile to `dist/` / run the compiled app                                                                         |
+| `pnpm lint` / `lint:fix`                             | ESLint (typescript-eslint strict, type-checked)                                                                   |
+| `pnpm typecheck`                                     | `tsc --noEmit`                                                                                                    |
+| `pnpm format` / `format:check`                       | Prettier                                                                                                          |
+| `pnpm test` / `test:watch` / `test:cov`              | Unit tests (Vitest), coverage with thresholds                                                                     |
+| `pnpm test:e2e` / `test:e2e:cov`                     | e2e tests against Postgres and Redis started by Testcontainers (Docker required); `:cov` adds coverage thresholds |
+| `pnpm db:generate`                                   | Regenerate the Prisma client (also runs after every install)                                                      |
+| `pnpm db:migrate` / `db:migrate:deploy` / `db:reset` | Create and apply migrations in dev / apply in prod / reset                                                        |
+| `pnpm db:studio`                                     | Prisma Studio                                                                                                     |
+| `pnpm db:seed`                                       | Reference data (admin from `SEED_ADMIN_*`, catalog, zones, …); safe to rerun                                      |
+| `pnpm db:seed:demo`                                  | Demo cash book and stock day for report testing; refuses `NODE_ENV=production`                                    |
+| `pnpm auth:unlock <email>`                           | Clear sign-in backoff and locks of one staff account (when no SUPER_ADMIN can sign in)                            |
+| `pnpm openapi:export`                                | Write `docs/api/openapi.json`; commit it with any endpoint change                                                 |
+| `pnpm docker:up` / `docker:down` / `docker:logs`     | Local postgres and redis                                                                                          |
 
 ## Troubleshooting
 
@@ -74,6 +102,11 @@ To run the API in a container as well: `docker compose up -d --build`.
   proxies in front of the API (see `.env.example`).
 - **e2e tests fail to start.** Testcontainers needs a running Docker daemon your user can access (`docker ps`)
   and free disk space where Docker keeps its data.
+- **`docker compose up` starts the api container, which exits with `SMS_PROVIDER=console is not allowed in
+production`.** The container runs with `NODE_ENV=production`, and no real SMS gateway exists yet (open
+  question). Use `pnpm dev` locally until one is configured.
+- **Sign-in from the browser answers 403 `CSRF_FAILED`.** Send `X-Requested-With: mcs` and make sure the page's
+  origin is in `CORS_ORIGINS`.
 - **`db:seed` says `Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD`.** Add both to `.env`; the password needs
   12+ characters. An existing admin with that email is left unchanged.
 - **pnpm reports ignored builds.** Only the scripts listed under `allowBuilds` in `pnpm-workspace.yaml` run;
@@ -83,15 +116,16 @@ To run the API in a container as well: `docker compose up -d --build`.
 
 | File                                             | Contents                                                       |
 | ------------------------------------------------ | -------------------------------------------------------------- |
-| [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)     | Full 15-phase plan, the source of truth                        |
+| [docs/SRS.md](docs/SRS.md)                       | Functional and non-functional requirements                     |
 | [docs/architecture.md](docs/architecture.md)     | Module layout, request lifecycle, error codes, logging, config |
 | [docs/business-rules.md](docs/business-rules.md) | Domain rules, formulas, open questions                         |
+| [docs/SECURITY.md](docs/SECURITY.md)             | Authentication, tokens, CSRF, rate limits, lockout, logging    |
+| [docs/API_SPEC.md](docs/API_SPEC.md)             | Conventions, auth flows, endpoint list, error codes            |
 | [docs/rbac.md](docs/rbac.md)                     | Roles and permission matrix                                    |
 | [docs/PROGRESS.md](docs/PROGRESS.md)             | Phase status and where the next session starts                 |
-| [docs/phases/](docs/phases/)                     | One plan per phase                                             |
 | [docs/adr/](docs/adr/)                           | Architecture decisions                                         |
 | [docs/api/openapi.json](docs/api/openapi.json)   | API contract consumed by the frontend                          |
-| [CONTRIBUTING.md](CONTRIBUTING.md)               | Branches, commits, PRs, running a phase with Claude Code       |
+| [CONTRIBUTING.md](CONTRIBUTING.md)               | Branches, commits, PRs and the phase workflow                  |
 
 ## License
 

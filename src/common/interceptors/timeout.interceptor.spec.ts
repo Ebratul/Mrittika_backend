@@ -2,19 +2,12 @@ import type { CallHandler, ExecutionContext } from '@nestjs/common';
 import { lastValueFrom, NEVER, of, throwError } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 
-import { AppConfig } from '../../config/app-config.js';
-import { parseEnv } from '../../config/env.schema.js';
+import { testConfig } from '../../../test/support/unit.js';
 import { AppError } from '../errors/app-error.js';
 import { ErrorCode } from '../errors/error-code.js';
 import { TimeoutInterceptor } from './timeout.interceptor.js';
 
-const config = new AppConfig(
-  parseEnv({
-    DATABASE_URL: 'postgresql://localhost/db',
-    REDIS_URL: 'redis://localhost',
-    REQUEST_TIMEOUT_MS: '20',
-  }),
-);
+const config = testConfig({ REQUEST_TIMEOUT_MS: '20' });
 const context = {} as ExecutionContext;
 const interceptor = new TimeoutInterceptor(config);
 

@@ -45,7 +45,12 @@ describe('createOpenApiDocument', () => {
       title: 'Mrittika Catering API',
       version: manifest.version,
     });
-    expect(Object.keys(document.components?.securitySchemes ?? {})).toEqual(['bearer', 'cookie']);
+    expect(Object.keys(document.components?.securitySchemes ?? {})).toEqual([
+      'staff',
+      'customer',
+      'mcs_rt',
+      'mcs_crt',
+    ]);
     expect(document.components?.schemas?.ErrorResponse).toMatchObject({
       type: 'object',
       required: ['statusCode', 'code', 'message', 'requestId', 'timestamp'],

@@ -5,7 +5,11 @@ import { EnvValidationError, parseEnv } from './env.schema.js';
 const REQUIRED = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
   REDIS_URL: 'redis://localhost:6379',
+  JWT_ACCESS_SECRET: 'a'.repeat(32),
+  OTP_PEPPER: 'p'.repeat(32),
 };
+
+const DEVELOPMENT = { ...REQUIRED, NODE_ENV: 'development' };
 
 function problemsOf(source: NodeJS.ProcessEnv): readonly string[] {
   try {
@@ -18,10 +22,14 @@ function problemsOf(source: NodeJS.ProcessEnv): readonly string[] {
 }
 
 describe('parseEnv', () => {
+  it('defaults to production', () => {
+    expect(parseEnv(REQUIRED).NODE_ENV).toBe('production');
+  });
+
   it('applies safe defaults when only the required keys are set', () => {
-    const env = parseEnv(REQUIRED);
+    const env = parseEnv(DEVELOPMENT);
     expect(env).toMatchObject({
-      NODE_ENV: 'production',
+      NODE_ENV: 'development',
       PORT: 4000,
       API_PREFIX: 'api',
       CORS_ORIGINS: [],
@@ -31,14 +39,20 @@ describe('parseEnv', () => {
       THROTTLE_LIMIT: 100,
       SWAGGER_ENABLED: false,
       REQUEST_TIMEOUT_MS: 30_000,
+      JWT_ACCESS_TTL: '15m',
+      CUSTOMER_ACCESS_TTL: '30m',
+      STAFF_REFRESH_TTL: '7d',
+      CUSTOMER_REFRESH_TTL: '30d',
+      COOKIE_SECURE: true,
+      OTP_TTL_SECONDS: 300,
+      SMS_PROVIDER: 'console',
     });
-    expect(env.JWT_ACCESS_SECRET).toBeUndefined();
+    expect(env.COOKIE_DOMAIN).toBeUndefined();
   });
 
   it('coerces numbers, booleans and the CORS list', () => {
     const env = parseEnv({
-      ...REQUIRED,
-      NODE_ENV: 'development',
+      ...DEVELOPMENT,
       PORT: '8080',
       SWAGGER_ENABLED: 'true',
       CORS_ORIGINS: 'http://localhost:3000, https://mrittikacateringservice.com ,',
@@ -57,13 +71,16 @@ describe('parseEnv', () => {
     ['10.0.0.2, 127.0.0.1', '10.0.0.2, 127.0.0.1'],
     ['loopback', 'loopback'],
   ])('parses TRUST_PROXY=%s', (value, expected) => {
-    expect(parseEnv({ ...REQUIRED, TRUST_PROXY: value }).TRUST_PROXY).toEqual(expected);
+    expect(parseEnv({ ...DEVELOPMENT, TRUST_PROXY: value }).TRUST_PROXY).toEqual(expected);
   });
 
   it('treats empty values as unset', () => {
-    const env = parseEnv({ ...REQUIRED, JWT_ACCESS_SECRET: '', PORT: '' });
-    expect(env.JWT_ACCESS_SECRET).toBeUndefined();
+    const env = parseEnv({ ...DEVELOPMENT, COOKIE_DOMAIN: '', PORT: '' });
+    expect(env.COOKIE_DOMAIN).toBeUndefined();
     expect(env.PORT).toBe(4000);
+    expect(problemsOf({ ...DEVELOPMENT, OTP_PEPPER: '' })).toEqual([
+      'OTP_PEPPER: Invalid input: expected string, received undefined',
+    ]);
   });
 
   it('lists every missing or invalid key at once', () => {
@@ -81,36 +98,45 @@ describe('parseEnv', () => {
   it.each(['https://mrittikacateringservice.com/', 'https://example.com/admin'])(
     'rejects %s because it can never equal an Origin header',
     (origin) => {
-      expect(problemsOf({ ...REQUIRED, NODE_ENV: 'development', CORS_ORIGINS: origin })).toEqual([
+      expect(problemsOf({ ...DEVELOPMENT, CORS_ORIGINS: origin })).toEqual([
         'CORS_ORIGINS.0: must be a bare origin such as https://example.com (no path or trailing slash)',
       ]);
     },
   );
 
-  it('refuses Swagger and plain-http origins in production', () => {
+  it('refuses Swagger, insecure cookies and plain-http origins in production', () => {
     expect(
       problemsOf({
         ...REQUIRED,
         NODE_ENV: 'production',
         SWAGGER_ENABLED: 'true',
+        COOKIE_SECURE: 'false',
         CORS_ORIGINS: 'https://mrittikacateringservice.com,http://localhost:3000',
       }),
     ).toEqual([
       'SWAGGER_ENABLED: must be false when NODE_ENV=production',
+      'COOKIE_SECURE: must be true when NODE_ENV=production',
       'CORS_ORIGINS.1: must use https when NODE_ENV=production',
     ]);
   });
 
-  it('validates optional auth keys only when they are present', () => {
+  it('validates auth secrets, durations, the cookie domain and the OTP lifetime', () => {
     expect(
-      problemsOf({ ...REQUIRED, JWT_ACCESS_SECRET: 'short', JWT_ACCESS_TTL: '15 minutes' }),
+      problemsOf({
+        ...DEVELOPMENT,
+        JWT_ACCESS_SECRET: 'short',
+        STAFF_REFRESH_TTL: '7 days',
+        COOKIE_DOMAIN: 'https://mrittika.com',
+        OTP_TTL_SECONDS: '30',
+        SMS_PROVIDER: 'twilio',
+      }).map((problem) => problem.split(':')[0]),
     ).toEqual([
-      'JWT_ACCESS_SECRET: must be at least 32 characters',
-      'JWT_ACCESS_TTL: expected a duration such as 15m or 7d',
+      'JWT_ACCESS_SECRET',
+      'STAFF_REFRESH_TTL',
+      'COOKIE_DOMAIN',
+      'OTP_TTL_SECONDS',
+      'SMS_PROVIDER',
     ]);
-    expect(
-      problemsOf({ ...REQUIRED, JWT_ACCESS_SECRET: 'x'.repeat(32), JWT_ACCESS_TTL: '15m' }),
-    ).toEqual([]);
   });
 
   it('puts the full list in the error message', () => {

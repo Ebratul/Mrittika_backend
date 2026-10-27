@@ -32,8 +32,8 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm test:cov
-      # Testcontainers starts postgres:16 and redis:7 on the runner's Docker.
-      - run: pnpm test:e2e
+      # Testcontainers starts postgres:16 and redis:7 on the runner's Docker; thresholds cover the auth modules.
+      - run: pnpm test:e2e:cov
 
   build:
     runs-on: ubuntu-latest

@@ -12,8 +12,6 @@ import { z } from 'zod';
 
 import { errorResponseSchema } from '../common/errors/error-response.js';
 
-const REFRESH_COOKIE = 'refresh_token';
-
 function packageVersion(): string {
   const manifest: unknown = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8'));
   return z.object({ version: z.string() }).parse(manifest).version;
@@ -33,8 +31,34 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
       'Catalogue, ordering and admin API for mrittikacateringservice.com. Every error uses the ErrorResponse shape.',
     )
     .setVersion(packageVersion())
-    .addBearerAuth()
-    .addCookieAuth(REFRESH_COOKIE)
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Staff access token (audience staff, 15 min)',
+      },
+      'staff',
+    )
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Customer access token (audience customer, 30 min)',
+      },
+      'customer',
+    )
+    .addCookieAuth(
+      'mcs_rt',
+      { type: 'apiKey', in: 'cookie', description: 'Staff refresh token (httpOnly)' },
+      'mcs_rt',
+    )
+    .addCookieAuth(
+      'mcs_crt',
+      { type: 'apiKey', in: 'cookie', description: 'Customer refresh token (httpOnly)' },
+      'mcs_crt',
+    )
     .build();
   const document = SwaggerModule.createDocument(app, config);
   document.components = {

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createSeedClient } from '../../prisma/seed/client.js';
@@ -18,13 +19,36 @@ import {
 const ADMIN = { email: 'owner@example.com', password: 'seed-password-for-tests' };
 
 let prisma: PrismaClient;
+// Its own database, so other suites' rows cannot change the counts and the migrations start from empty.
+const suiteDatabase = `schema_suite_${String(process.pid)}`;
+let suiteUrl: string;
 
-beforeAll(() => {
-  prisma = createSeedClient(process.env);
+async function onServer(sql: string): Promise<void> {
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    await client.query(sql);
+  } finally {
+    await client.end();
+  }
+}
+
+beforeAll(async () => {
+  await onServer(`DROP DATABASE IF EXISTS "${suiteDatabase}"`);
+  await onServer(`CREATE DATABASE "${suiteDatabase}"`);
+  const url = new URL(process.env.DATABASE_URL ?? '');
+  url.pathname = `/${suiteDatabase}`;
+  suiteUrl = url.toString();
+  execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
+    env: { ...process.env, DATABASE_URL: suiteUrl, PRISMA_HIDE_UPDATE_MESSAGE: '1' },
+    stdio: 'pipe',
+  });
+  prisma = createSeedClient({ DATABASE_URL: suiteUrl });
 });
 
 afterAll(async () => {
   await prisma.$disconnect();
+  await onServer(`DROP DATABASE IF EXISTS "${suiteDatabase}" WITH (FORCE)`);
 });
 
 async function tableCounts(): Promise<Record<string, number>> {
@@ -53,6 +77,7 @@ describe('migrations', () => {
       'init_schema',
       'search_trgm',
       'check_constraints',
+      'auth_hardening',
     ]);
     expect(migrations.every((m) => m.finished)).toBe(true);
   });
@@ -71,7 +96,10 @@ describe('migrations', () => {
           'prisma/schema',
           '--exit-code',
         ],
-        { env: { ...process.env, PRISMA_HIDE_UPDATE_MESSAGE: '1' }, stdio: 'pipe' },
+        {
+          env: { ...process.env, DATABASE_URL: suiteUrl, PRISMA_HIDE_UPDATE_MESSAGE: '1' },
+          stdio: 'pipe',
+        },
       );
     expect(run).not.toThrow();
   });

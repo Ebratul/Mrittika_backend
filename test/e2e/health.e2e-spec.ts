@@ -3,16 +3,18 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { Public } from '../../src/common/decorators/public.decorator.js';
 import { Paginated } from '../../src/common/dto/paginated.js';
 import {
   type PaginationQuery,
   paginationQuerySchema,
 } from '../../src/common/dto/pagination-query.dto.js';
-import { createTestApp } from './app.js';
+import { createTestApp, resetRedis } from './app.js';
 
 const UUID = /^[0-9a-f-]{36}$/;
 
 // Exercises the global pipe, envelope and filter through real HTTP; not part of the app.
+@Public()
 @Controller('probe')
 class ProbeController {
   @Get()
@@ -218,6 +220,7 @@ describe('rate limiting and X-Forwarded-For', () => {
       env: { THROTTLE_LIMIT: '2', TRUST_PROXY: trustProxy },
     });
     try {
+      await resetRedis(app);
       const statuses: number[] = [];
       for (const forwardedFor of ['203.0.113.1', '203.0.113.2', '203.0.113.3']) {
         const response = await request(app.getHttpServer())

@@ -23,7 +23,8 @@ _Illustrative:_ a 6-person variant priced ৳3,000 shows "প্রতি জন
 
 Event catering for weddings, aqiqah, milad and corporate events.
 
-- Tiers: `BASIC`, `STANDARD`, `PREMIUM`. Each tier has a fixed item list, a `perHeadPrice` and `minGuests`.
+- Tiers: `BASIC`, `STANDARD`, `PREMIUM`, exactly one program menu per tier. Each tier has a fixed item list, a
+  `perHeadPrice` and `minGuests`.
 - Estimate = `perHeadPrice × guests`, with `guests ≥ minGuests`.
 - The customer sends a booking request; nothing is charged online. Booking flow:
 
@@ -42,9 +43,9 @@ _Illustrative:_ per-head ৳600, 150 guests → estimate ৳90,000. With `minGue
 
 ### 1.3 Set Menu (সেট ম্যানু)
 
-A fixed list of items with a minimum quantity `minQty`. The plan allows a per-person or a per-set price;
-which one applies is **OPEN**. With per-person pricing, line total = `pricePerPerson × qty`, `qty ≥ minQty`.
-Set menu list and prices: **OPEN**.
+A fixed list of items with a minimum quantity `minQty`, priced **per person** (decided 2026-10-27):
+line total = `pricePerPerson × qty`, `qty ≥ minQty`, where `qty` is the number of persons. Set menu list and
+prices: **OPEN**.
 
 ### 1.4 À la carte items and combos
 
@@ -76,6 +77,9 @@ due   = total − paid
 - Until `deliveryCharge` is set the total is provisional; tracking and invoices show "delivery charge pending".
 - Payment methods: `CASH`, `BKASH`, `NAGAD`, `BANK`. One order can have many payments (the Excel shows split
   receipts and separate advances). A payment marked `isAdvance` was taken before delivery.
+- A refund is its own payment row with a **negative** amount that points at the payment it refunds
+  (`refundOfId`), so `paid = Σ payments.amount` already nets refunds. A refund never exceeds what is left of the
+  original payment.
 - bKash and Nagad are recorded manually with the transaction ID. Online gateway: **OPEN**.
 - Money is `Decimal(12,2)` in the database and integer paisa in UI arithmetic.
 
@@ -94,24 +98,28 @@ _Worked example_ (subtotal illustrative; delivery charge, advance and rider from
 PENDING_CONFIRMATION → CONFIRMED → PREPARING → OUT_FOR_DELIVERY → DELIVERED
 ```
 
-| Transition                         | Guard                                                |
-| ---------------------------------- | ---------------------------------------------------- |
-| PENDING_CONFIRMATION → CONFIRMED   | `deliveryCharge` is set                              |
-| CONFIRMED → PREPARING              | none                                                 |
-| PREPARING → OUT_FOR_DELIVERY       | a rider is assigned                                  |
-| OUT_FOR_DELIVERY → DELIVERED       | none; the order then appears in that day's Cash Book |
-| any pre-delivery state → CANCELLED | a reason is recorded                                 |
+| Transition                                                         | Guard                                                |
+| ------------------------------------------------------------------ | ---------------------------------------------------- |
+| PENDING_CONFIRMATION → CONFIRMED                                   | `deliveryCharge` is set                              |
+| CONFIRMED → PREPARING                                              | none                                                 |
+| PREPARING → OUT_FOR_DELIVERY                                       | a rider is assigned                                  |
+| OUT_FOR_DELIVERY → DELIVERED                                       | none; the order then appears in that day's Cash Book |
+| any state before DELIVERED → CANCELLED, including OUT_FOR_DELIVERY | a reason is recorded                                 |
 
 - Every transition writes `OrderStatusHistory` and, for admin actions, `AuditLog`.
 - Transitions not in the table are rejected by the API.
-- Whether `OUT_FOR_DELIVERY` counts as pre-delivery (cancellable): **OPEN**. The original plan diagram mentioned
-  seven states while Phase 6 lists six; confirm the full set.
+- These six states are the full set (decided 2026-10-27). A cancellation needs a reason, also when the rider is
+  already on the way (the customer refuses or cannot be reached). A DELIVERED order is never cancelled; money goes
+  back as a refund payment.
 
 ### 2.4 Order identity and customers
 
 - Order numbers come from a counter: `MCS-000001`, `MCS-000002`, … (replaces the Excel "Cm No").
-- A customer is identified by phone, `01[3-9]XXXXXXXX`, unique. Guest checkout creates or reuses the customer by
-  phone.
+- A customer is identified by phone, stored in the canonical form `01[3-9]XXXXXXXX` (11 digits), unique. Guest
+  checkout creates or reuses the customer by phone.
+- Every phone number entered anywhere is normalised before validation: Bangla digits (০–৯) become ASCII, spaces,
+  dashes, dots and brackets are removed, and a leading `+880` or `880` becomes `0`. So `+880 1712-345678`,
+  `8801712345678` and `০১৭১২৩৪৫৬৭৮` are all `01712345678`. Anything else is rejected.
 - Order sources: `WEB`, `PHONE`, `WHATSAPP`, `ADMIN`.
 - Minimum lead time before `scheduledAt` comes from site settings. Value, and whether same-day orders are
   allowed: **OPEN**.
@@ -208,12 +216,18 @@ Gas, Transport, Snacks and Utilities are entered manually.
 
 Each purchase has a category (GROCERY, CHICKEN, BEEF, VURI, KOLIJA, KACHCHI, LEG_ROAST, MUTTON, FISH, SHUTKI,
 VEGETABLE, EGG, DOI, DALA, PACKAGING), a supplier, lines from inventory items, and a paid amount.
-`supplier due = Σ purchase totals − Σ supplier payments`; this is the Excel "Creditor" column. Purchase lines
-create PURCHASE stock movements.
+`paidAmount` is what was paid on the spot (the cash book's "Bazar" column); later payments to the supplier are
+supplier payments (the "Creditor" column):
+
+```
+supplierDue = Σ (purchase.total − purchase.paidAmount) − Σ supplierPayment.amount
+```
+
+Purchase lines create PURCHASE stock movements.
 
 ## 5. Open questions
 
-Translated from PROJECT_PLAN.md §10. Answer before Phase 3 (seed) and Phase 6 (orders).
+Collected while planning the build. Answer before the phase that needs them.
 
 - [ ] Real price of every dala for 2/3/4/6/8/10 persons, and what each contains.
 - [ ] Program Menu Basic / Standard / Premium: items, per-head price, minimum guests.
@@ -228,8 +242,8 @@ Translated from PROJECT_PLAN.md §10. Answer before Phase 3 (seed) and Phase 6 (
 
 Raised while writing this document:
 
-- [ ] Can an order be cancelled once it is `OUT_FOR_DELIVERY`? Is there a seventh order state?
+- [x] Can an order be cancelled once it is `OUT_FOR_DELIVERY`? Yes, with a reason; six states, no seventh.
 - [ ] Daily sales target for the Daily Accounts heatmap.
 - [ ] Does a day's Sale include delivery charges? Are rider payouts subtracted in Net?
-- [ ] Set Menu: priced per person or per set?
+- [x] Set Menu: priced per person or per set? Per person.
 - [ ] A sample cash book workbook, so exports can match its colours.

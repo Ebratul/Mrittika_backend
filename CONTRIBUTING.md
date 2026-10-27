@@ -37,17 +37,17 @@ The template in `.github/PULL_REQUEST_TEMPLATE.md` is required. Before opening:
 - [ ] `docs/PROGRESS.md` and `CHANGELOG.md` are updated
 - [ ] Contract changes: `docs/api/openapi.json` regenerated, and the paired PR in the other repo linked
 
-## Running a phase with Claude Code
+## Phase workflow
 
-Start Claude Code inside the repo the phase belongs to (`cd Mrittika_backend && claude` or
-`cd Mrittika_frontend && claude`). Phases that touch both run from the frontend with
-`claude --add-dir ../Mrittika_backend`.
+The build runs in the 15 phases listed in `docs/PROGRESS.md`; requirements are in `docs/SRS.md`.
 
-1. `/phase NN`: reads the phase from `docs/PROJECT_PLAN.md`, `docs/PROGRESS.md` and `CLAUDE.md`, writes
-   `docs/phases/phase-NN.md`, and waits for approval.
-2. Implement on the phase branch, delegating to the subagents in `.claude/agents/`.
-3. `/review`: runs the checks, then a fresh `code-reviewer` reviews the diff. Fix blockers and majors.
-4. `/ship`: commits, pushes, opens the PR and waits for CI.
-5. Start the next phase in a new session; it begins from "Next session starts here" in `docs/PROGRESS.md`.
+1. **Plan.** Write the phase plan: goal, scope and non-goals, endpoints or screens, data changes, tests, risks
+   and a "Done when" list. Get it approved before writing code.
+2. **Build** on the phase branch `<type>/phase-NN-<slug>`.
+3. **Review.** Run `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e && pnpm build`, then have someone
+   who did not write the code review the diff, plus a security review for auth, money and personal data. Fix
+   blockers and majors before opening the PR.
+4. **Ship.** Push, open the PR with what changed, why and how it was verified, and wait for CI.
+5. Update `docs/PROGRESS.md` ("Next session starts here") so the next phase starts from the right state.
 
-A phase is not done until its "Done when" list in `docs/phases/phase-NN.md` is fully checked.
+A phase is not done until every item in its "Done when" list is checked.

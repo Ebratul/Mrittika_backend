@@ -1,0 +1,140 @@
+# Security
+
+How the API authenticates staff and customers, what it protects against, and the trade-offs behind the
+choices. Roles and permissions: [rbac.md](rbac.md). Endpoint details: [API_SPEC.md](API_SPEC.md).
+
+## Accounts and credentials
+
+| Subject  | Signs in with                   | Stored                                                                        |
+| -------- | ------------------------------- | ----------------------------------------------------------------------------- |
+| Staff    | Email + password                | argon2id hash (m = 64 MiB, t = 3, p = 4; `src/common/auth/argon2-options.ts`) |
+| Customer | 6-digit SMS code to their phone | HMAC-SHA256(code, `OTP_PEPPER`); the code itself is never stored              |
+
+**Staff passwords** need 10–128 characters, must not be on the bundled common-password list, and must not
+contain the email's local part or the user's name. There are no composition rules (NIST SP 800-63B). New
+accounts and admin resets get a 16-character temporary password, shown once; the account can only change it
+(and read `/auth/me`, sign out) until it does.
+
+**Customer codes** come from `crypto.randomInt`, live 5 minutes (`OTP_TTL_SECONDS`), allow 5 attempts, and are
+single-use; a new request invalidates earlier codes. Codes go straight to the SMS provider and never through
+the `Notification` outbox.
+
+## Tokens
+
+| Token            | Format                                                                   | Lifetime                                     | Where                                                   |
+| ---------------- | ------------------------------------------------------------------------ | -------------------------------------------- | ------------------------------------------------------- |
+| Staff access     | JWT HS256, `aud: staff`, `iss: mrittika-api`, `typ`, `tv`, `role`, `jti` | 15 min (`JWT_ACCESS_TTL`)                    | `Authorization: Bearer`, kept in memory by the frontend |
+| Customer access  | JWT HS256, `aud: customer`, `typ`, `tv`, `jti`                           | 30 min (`CUSTOMER_ACCESS_TTL`)               | same                                                    |
+| Staff refresh    | 32 random bytes, base64url; DB stores sha256                             | 7 days per sign-in (`STAFF_REFRESH_TTL`)     | cookie `mcs_rt`                                         |
+| Customer refresh | same                                                                     | 30 days per sign-in (`CUSTOMER_REFRESH_TTL`) | cookie `mcs_crt`                                        |
+
+Refresh tokens are opaque ([ADR 0007](adr/0007-opaque-refresh-tokens.md)). Each sign-in starts a **family**;
+`POST /auth/refresh` swaps the token for a successor in the same family with the same absolute expiry.
+A successor is derived from the token it replaces (HMAC under a server key), so two tabs that refresh with the
+same cookie at the same moment both receive the very same successor and the browser ends up with one value.
+That holds for exact races and for a duplicate within 10 seconds. Presenting a rotated token later than that is
+treated as theft: the whole family is revoked and `auth.refresh.reuse` is audited.
+
+Every access token carries `tv`, the account's `tokenVersion`. The auth guard loads the account on each
+request and rejects the token when the version differs, the staff account is inactive or removed, or the
+customer is blocked. Logging out everywhere, changing or resetting a password, changing a role, deactivating
+a user and blocking a customer all bump the version, so existing access tokens stop working at once rather
+than at expiry.
+
+## Cookies and CSRF
+
+Cookies: `HttpOnly`, `Secure` (required in production via `COOKIE_SECURE`), `SameSite=Lax`,
+`Path=/api/v1/auth`, `Domain=COOKIE_DOMAIN` (host-only when empty), `Expires` = the family's expiry. Only the
+auth routes ever receive them. Staff and customer sessions use separate cookies, so one browser can hold both
+([ADR 0008](adr/0008-cookies-and-csrf.md)).
+
+Routes that read or set a refresh cookie (`/auth/staff/login`, `/auth/customer/otp/verify`, `/auth/refresh`,
+`/auth/logout`) also require:
+
+1. `X-Requested-With: mcs`, a non-simple header, so a cross-origin page cannot send it without a CORS preflight,
+   and the preflight only succeeds for origins in `CORS_ORIGINS`;
+2. an `Origin` header (or, when a browser omits it, the `Referer`'s origin) that is in `CORS_ORIGINS`.
+
+Failures answer 403 `CSRF_FAILED`. Bearer-token routes need no CSRF check: browsers never attach that header
+on their own.
+
+## Rate limits and brute force
+
+| Where                                                  | Limit                                                                                               | Answer                                     |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Every route, per IP                                    | `THROTTLE_LIMIT` per `THROTTLE_TTL` (default 100/min)                                               | 429 `TOO_MANY_REQUESTS`                    |
+| Staff login, per IP                                    | 10/min                                                                                              | 429                                        |
+| Change password, per IP                                | 10/min                                                                                              | 429                                        |
+| Refresh, per IP                                        | 30/min                                                                                              | 429                                        |
+| OTP request, per IP                                    | 10/min, and 20/hour per network                                                                     | 429 with `Retry-After`                     |
+| OTP request, per phone                                 | 1/min, 5/hour                                                                                       | **202, nothing sent** (no signal)          |
+| OTP SMS, whole site                                    | 500/hour                                                                                            | 202, nothing sent, error logged            |
+| OTP verify, per IP / per code                          | 10/min / 5 attempts                                                                                 | 429 / 401 `INVALID_OTP`                    |
+| Staff login, per account and client network (/24, /64) | 5 free attempts, then 2^(n−5) s between attempts (max 15 min); 20 → 15-minute lock for that network | 429 `TOO_MANY_ATTEMPTS` with `Retry-After` |
+| Staff login, per account (all networks)                | 50 attempts/hour                                                                                    | 429 `TOO_MANY_ATTEMPTS` with `Retry-After` |
+
+Counters live in Redis, so they hold across restarts and instances. The per-IP throttle **fails open** when
+Redis is unreachable (an outage of the counter store must not take the API down); sign-in backoff and OTP limits
+fail closed (those routes error until Redis is back).
+
+Per-IP limits need the real client address: behind Nginx set `TRUST_PROXY` (e.g. `1` or `loopback`), otherwise
+every client shares the proxy's address and one busy minute limits everyone. The API logs a warning at the first
+request that carries `X-Forwarded-For` while `TRUST_PROXY=false`.
+
+### The lockout trade-off
+
+A hard lock after a few failures stops online guessing, but it also lets anyone who knows an email address lock
+the owner out of the admin. The design keeps guessing impractical while making that abuse cheap and local:
+
+- **Counted before checking.** Each attempt is reserved atomically in Redis before the password is verified, so a
+  burst of parallel requests cannot all pass the check: the sixth of a burst starts the backoff, the rest wait.
+  A correct password refunds the attempts of that network.
+- **Per account and network.** The strict counter is keyed by the account and the client's /24 (IPv4) or /64
+  (IPv6). Someone guessing from elsewhere backs off and locks only themselves; the owner signing in from the
+  shop or home network is unaffected.
+- **Backoff first, lock late.** After 5 attempts each further one waits 2, 4, 8 … seconds (capped at 15 minutes).
+  Twenty in a row take hours, and only then is that network locked out of the account for 15 minutes. Attempts
+  inside a wait are refused, even with the correct password, and not counted.
+- **A looser account-wide cap** of 50 attempts an hour across all networks limits distributed guessing. Reaching
+  it needs many networks; it delays the owner by at most the rest of that hour.
+- **Unknown emails get the same counters and the same answers** (and a dummy argon2 verification, prepared at
+  startup), so the backoff does not reveal which emails exist.
+- **Recovery:** waits and locks expire by themselves; a SUPER_ADMIN's password reset clears every counter of the
+  account; `pnpm auth:unlock <email>` (in the image: `node dist/scripts/unlock-login.js <email>`) clears them from
+  the server when no SUPER_ADMIN can sign in. Every failure is audited with the IP, the network and a keyed
+  reference to the email (never the email itself).
+
+## Enumeration
+
+- Login answers `INVALID_CREDENTIALS` for unknown email, wrong password and inactive account alike, after the
+  same argon2 work.
+- OTP request always answers 202 with the same body; blocked numbers and per-phone limits are silent, and the SMS
+  is sent without waiting for the gateway so a sent code is not measurably slower than a silent path.
+- OTP verify answers `INVALID_OTP` for wrong, expired, used and unknown codes and for blocked customers.
+- Another customer's address id answers 404, as does any other scoped resource (BOLA).
+
+## Logging and audit
+
+Pino redacts `password`, `token`, `accessToken`, `refreshToken`, `secret` and `otp` fields at the top level
+and one level down. The application never logs tokens, cookies, passwords or codes, and masks phone numbers
+(`017****5678`); the access log records request paths without query strings, which can carry search terms such
+as phone numbers. The one exception is the **console SMS provider**, which prints messages, codes included, so
+a developer can sign in locally; it only exists outside production, and the API refuses to start in
+production with `SMS_PROVIDER=console`.
+
+`AuditLog` rows remove every key that looks like a secret (`*password*`, `*hash*`, `*token*`, `code`, …) and mask
+phone numbers before they are written. Audited: staff sign-in success and failure, refresh-token reuse,
+logout-all, password changes, and every admin mutation of staff and customers. SUPER_ADMIN reads the log at
+`GET /api/v1/admin/audit`.
+
+## Secrets and configuration
+
+All secrets come from the environment, validated at startup (`src/config/env.schema.ts`); the app exits listing
+every missing or invalid key. `JWT_ACCESS_SECRET` and `OTP_PEPPER` need 32+ characters
+(`openssl rand -base64 48`). Production additionally requires `COOKIE_SECURE=true`, https-only
+`CORS_ORIGINS`, Swagger off, and a real SMS provider. Rotating `JWT_ACCESS_SECRET` signs everyone out within
+one access-token lifetime; rotating `OTP_PEPPER` invalidates codes in flight.
+
+## Reporting a vulnerability
+
+Email the owner (contact in `BusinessProfile`) rather than opening a public issue.

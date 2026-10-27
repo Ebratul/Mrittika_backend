@@ -1,6 +1,6 @@
 ## Phase
 
-Phase NN: <name>. Plan: `docs/phases/phase-NN.md`
+Phase NN: <name>.
 
 ## Summary
 

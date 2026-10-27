@@ -139,6 +139,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       );
     }
 
+    if (exception instanceof AppError && exception.headers) {
+      response.set(exception.headers);
+    }
     const payload: ErrorResponse = {
       ...body,
       requestId: resolveRequestId(request.headers[REQUEST_ID_HEADER]),

@@ -1,7 +1,5 @@
-.git
-.github
-.husky
-.claude
+# Dot-files and dot-directories (git metadata, CI, hooks, local tooling, env files): the image copies none.
+.*
 node_modules
 dist
 coverage
