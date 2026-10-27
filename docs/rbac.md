@@ -67,5 +67,8 @@ table and the e2e matrix in the same PR.
 - [ ] Which staff member gets which role.
 - [ ] KITCHEN may move orders CONFIRMED → PREPARING (`orders:prepare`, Phase 6) — assumption, confirm with
       owner.
+- [ ] MANAGER reads inventory but has no `stock:consume` / `inventory:write`, so stock movements are entered by
+      ACCOUNTANT (all) and KITCHEN (today's consumption and waste). The run plan listed MANAGER for all
+      movements; confirm with owner before changing the map.
 - [ ] Confirming a booking records its advance payment with `bookings:write` alone, so a MANAGER can record that
       one payment without `payments:write`. Confirm with owner, or require `payments:write` for confirm.

@@ -135,6 +135,14 @@ Also from Phase 2:
 - **No resend.** Email goes through an `EmailProvider` interface with a console provider until the owner picks
   a provider; production must set `EMAIL_PROVIDER=none` until then.
 
+## Phase 7 revisions
+
+- **exceljs 4.4.0** writes the Excel reports. It pins uuid 8, which has GHSA-w5hq-g745-h8pq (v3/v5/v6 with a
+  caller buffer; exceljs only calls v4); `pnpm-workspace.yaml` overrides `exceljs>uuid` to 11.1.1, which keeps
+  the CommonJS `require` exceljs uses. exceljs has had no release since 2023; if it stays unmaintained, a later
+  phase should look at a maintained writer.
+- Report PDFs reuse the Phase 6 Chromium renderer (ADR 0010); the nightly jobs reuse BullMQ.
+
 ## Consequences
 
 - One language and one toolchain across both repos; strict TypeScript catches contract drift early.

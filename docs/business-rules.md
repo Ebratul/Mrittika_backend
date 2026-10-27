@@ -156,7 +156,11 @@ Left block, one row per order, in this column order:
 |  13 | DC              | `Order.deliveryCharge`          |
 
 Right block, cost details / payments out: Raidar (rider payouts), Bazar (market purchases), Creditor (supplier
-payments), Bkash (bKash outflow). A totals row closes the sheet. Export keeps this column order;
+payments), Bkash (bKash outflow). A totals row closes the sheet.
+
+As built (Phase 7): Bazar is what purchases of the day paid on the spot (`paidAmount`); Bkash out is the day's
+expenses paid by bKash (bKash supplier payments are already under Creditor); the payment columns of an order include its advances, so cash +
+bKash + bank + Nagad is all money received for the day's orders. Confirm the Bkash reading with the owner. Export keeps this column order;
 the sheet's colour scheme is **OPEN** until a sample workbook is available.
 
 ### 4.2 Daily Accounts (one sheet per month, one row per day)
@@ -176,6 +180,8 @@ Net(d)    = Sale(d) − Σ Purchase(d) − Σ Expense(d)
 
 Two points are **OPEN**: whether Sale includes the delivery charge (the cash book keeps DC in its own column),
 and whether rider payouts (the cash book's Raidar column) are subtracted in Net.
+Until decided, the report counts DC in Sale and shows it again in its own DC column, and shows rider payouts in
+their own column without subtracting them, so either reading can be read off the sheet.
 
 The sheet marks good and bad days red/green; the dashboard shows the same as a calendar heatmap against a daily
 sales target (target value: **OPEN**).

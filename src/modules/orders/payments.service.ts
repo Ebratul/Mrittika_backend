@@ -152,6 +152,8 @@ export class PaymentsService {
           method: original.method,
           amount: amount.negated(),
           refundOfId: original.id,
+          // A refunded advance nets out of the cash book's Advance column like its method column.
+          isAdvance: original.isAdvance,
           receivedAt: this.clock.now(),
           receivedById: staffId,
           note: body.note ?? null,

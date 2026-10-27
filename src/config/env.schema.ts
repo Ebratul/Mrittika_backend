@@ -64,8 +64,8 @@ const envSchema = z
       .url({ protocol: /^https?$/ })
       .transform((value) => value.replace(/\/+$/, ''))
       .optional(),
-    // false runs the API without consuming the notification queue (a separate worker process does).
-    NOTIFICATIONS_WORKER: booleanFlag.default(true),
+    // false runs the API without consuming queues (notifications, nightly accounts jobs); a worker process does.
+    QUEUE_WORKERS: booleanFlag.default(true),
     // Invoices and kitchen tickets (ADR 0010). disabled answers 503 on PDF routes.
     PDF_RENDERER: z.enum(['chromium', 'disabled']).default('chromium'),
     // Chromium binary; empty uses the browser Playwright installed.

@@ -20,7 +20,7 @@ export interface NotificationJob {
 
 /**
  * BullMQ on the API's Redis. The queue is created on init, so building the app for the OpenAPI export
- * connects to nothing; the worker runs in this process unless NOTIFICATIONS_WORKER=false, and can move to
+ * connects to nothing; the worker runs in this process unless QUEUE_WORKERS=false, and can move to
  * its own process by starting the app there with the flag on.
  */
 @Injectable()
@@ -70,7 +70,7 @@ export class NotificationQueue
   }
 
   onApplicationBootstrap(): void {
-    if (!this.config.get('NOTIFICATIONS_WORKER')) return;
+    if (!this.config.get('QUEUE_WORKERS')) return;
     this.worker = new Worker<NotificationJob>(
       NOTIFICATION_QUEUE,
       (job: Job<NotificationJob>) =>

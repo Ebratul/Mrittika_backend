@@ -32,6 +32,9 @@ src/
 │   ├── bookings/           event booking requests, quotes, confirmation into an order
 │   ├── notifications/      outbox + BullMQ queue and in-process worker, bn/en templates, SMS / email
 │   ├── documents/          invoice and kitchen ticket PDFs through headless Chromium (ADR 0010)
+│   ├── inventory/, purchases/, expenses/  stock movements and statement, suppliers and creditor ledger, expenses
+│   ├── reports/            cash book, daily accounts, stock sheet (JSON, xlsx, PDF), P&L, dashboard
+│   ├── jobs/               nightly accounts jobs (stock snapshot, recurring expenses) on BullMQ
 │   └── media/              StorageProvider (MinIO / S3 / local disk), uploads and WebP variants (ADR 0009)
 └── generated/prisma/       Prisma client, generated on install (gitignored)
 ```

@@ -7,6 +7,13 @@ Versions follow [Semantic Versioning](https://semver.org/); v1.0.0 is tagged at 
 
 ### Added
 
+- Phase 7: inventory items, stock movements (opening, consumption, waste, adjustment; kitchen limited to today's
+  consumption and waste), stock statement with values and low stock, nightly snapshots and `pnpm stock:snapshot`.
+- Phase 7: suppliers, purchases with lines that move stock, same-day edits, supplier payments and the creditor
+  ledger; expenses, recurring expenses posted nightly without doubles, rider payouts.
+- Phase 7: reports: Daily Cash Book, Daily Accounts and Stock Statement as JSON, Excel and PDF in the owner's
+  column order; P&L, sales by item and category, riders, zones and dashboard figures.
+
 - Phase 6: checkout (`POST /checkout`, quote) with server pricing, `PRICE_CHANGED` on a stale cart,
   Idempotency-Key replay, lead-time and same-day rules from the settings, guest or customer accounts, gap-free
   `MCS-000001` numbers; orders start PENDING_CONFIRMATION with the delivery charge pending.
@@ -72,6 +79,8 @@ Versions follow [Semantic Versioning](https://semver.org/); v1.0.0 is tagged at 
 - Phase 1: pnpm 12.15.0 with exact version pinning, Node 24.22.1 LTS.
 
 ### Changed
+
+- Phase 7: `NOTIFICATIONS_WORKER` is now `QUEUE_WORKERS` (it also runs the nightly accounts jobs).
 
 - Phase 6: new permission `orders:prepare` (KITCHEN; confirm with owner); public routes may read an optional
   customer token; PDFs use Chromium instead of pdfkit, email has no provider yet (ADR 0001, Phase 6 revisions).

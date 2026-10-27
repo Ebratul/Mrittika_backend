@@ -1,7 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createSeedClient } from '../../prisma/seed/client.js';
@@ -15,40 +14,24 @@ import {
   SOFT_DELETE_MODELS,
   softDeleteExtension,
 } from '../../src/prisma/soft-delete.extension.js';
+import { suiteDatabase } from './support/database.js';
 
 const ADMIN = { email: 'owner@example.com', password: 'seed-password-for-tests' };
 
 let prisma: PrismaClient;
 // Its own database, so other suites' rows cannot change the counts and the migrations start from empty.
-const suiteDatabase = `schema_suite_${String(process.pid)}`;
+let database: Awaited<ReturnType<typeof suiteDatabase>>;
 let suiteUrl: string;
 
-async function onServer(sql: string): Promise<void> {
-  const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
-  await client.connect();
-  try {
-    await client.query(sql);
-  } finally {
-    await client.end();
-  }
-}
-
 beforeAll(async () => {
-  await onServer(`DROP DATABASE IF EXISTS "${suiteDatabase}"`);
-  await onServer(`CREATE DATABASE "${suiteDatabase}"`);
-  const url = new URL(process.env.DATABASE_URL ?? '');
-  url.pathname = `/${suiteDatabase}`;
-  suiteUrl = url.toString();
-  execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
-    env: { ...process.env, DATABASE_URL: suiteUrl, PRISMA_HIDE_UPDATE_MESSAGE: '1' },
-    stdio: 'pipe',
-  });
+  database = await suiteDatabase('schema_suite');
+  suiteUrl = database.url;
   prisma = createSeedClient({ DATABASE_URL: suiteUrl });
 });
 
 afterAll(async () => {
   await prisma.$disconnect();
-  await onServer(`DROP DATABASE IF EXISTS "${suiteDatabase}" WITH (FORCE)`);
+  await database.drop();
 });
 
 async function tableCounts(): Promise<Record<string, number>> {

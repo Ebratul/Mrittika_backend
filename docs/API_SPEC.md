@@ -334,6 +334,67 @@ hour per phone.
 `invoice.pdf` (cash memo, Bangla) and `kitchen-ticket.pdf` (no prices) are rendered by headless Chromium
 (ADR 0010). Without a renderer: 503 `PDF_UNAVAILABLE`.
 
+## Endpoints added in Phase 7
+
+Inventory, purchases, expenses and reports, all under `/admin`. Formulas: business-rules §4.
+
+| Method                      | Path                                                                                                                                                                  | Permission                                                  |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| GET                         | `/admin/inventory/items`, `/admin/inventory/items/{id}`, `/admin/inventory/movements?date=&itemId=`, `/admin/inventory/statement?date=`, `/admin/inventory/low-stock` | `inventory:read`                                            |
+| POST / PATCH / DELETE       | `/admin/inventory/items`, `/admin/inventory/items/{id}`                                                                                                               | `inventory:write`                                           |
+| POST                        | `/admin/inventory/movements` (OPENING, CONSUMPTION, WASTE, ADJUSTMENT)                                                                                                | `stock:consume`; other types or days need `inventory:write` |
+| GET / POST / PATCH / DELETE | `/admin/suppliers`, `/admin/suppliers/{id}`, `/admin/suppliers/{id}/ledger`, `/admin/suppliers/{id}/payments[/{paymentId}]`                                           | `purchases:write`                                           |
+| GET / POST / PUT / DELETE   | `/admin/purchases`, `/admin/purchases/{id}`                                                                                                                           | `purchases:write`                                           |
+| GET / POST / PATCH / DELETE | `/admin/expenses`, `/admin/expenses/categories`, `/admin/expenses/{id}`, `/admin/expenses/recurring[/{id}]`, POST `/admin/expenses/recurring/post?date=`              | `expenses:write`                                            |
+| GET / POST / PATCH / DELETE | `/admin/rider-payouts`, `/admin/rider-payouts/{id}`                                                                                                                   | `expenses:write`                                            |
+| GET                         | `/admin/reports/cash-book?date=`, `/admin/reports/daily-accounts?month=`, `/admin/reports/stock?date=` (`format=json\|xlsx\|pdf`)                                     | `reports:read`                                              |
+| GET                         | `/admin/reports/profit-loss`, `/sales`, `/riders`, `/zones` (`?from=&to=`), `/admin/reports/dashboard`                                                                | `reports:read`                                              |
+
+### Dates and corrections
+
+Money and stock entries (movements, purchases, supplier payments, expenses, recurring postings, rider payouts)
+may be dated today or up to 7 days back, and changed or removed while their day is inside that window; older
+days are closed (422) so handed-over reports stay as they were. Changes to past days rewrite the stock
+snapshots from that day on. Report ranges are at most 366 days.
+
+### Stock
+
+- Movements: OPENING and PURCHASE are positive, CONSUMPTION and WASTE are stored negative (send the amount),
+  ADJUSTMENT is signed and needs a `note`. PURCHASE rows come only from purchases. Kitchen staff
+  (`stock:consume` without `inventory:write`) record today's consumption and waste only; nobody enters a
+  future day.
+- Statement for a Dhaka day: opening (all movements before the day, plus that day's OPENING rows), purchase,
+  total, consumption, waste, adjustment, closing, and values at the item's unit cost; `lowStock` when closing <
+  reorder level. A nightly job (00:05 Dhaka) stores yesterday in `StockDaySnapshot`; `pnpm stock:snapshot --from
+--to` backfills.
+
+### Purchases and creditors
+
+`POST /admin/purchases` `{ date?, supplierId?, category, lines: [{ itemId | description, quantity, unitCost }],
+paidAmount, note? }`: lineTotal = quantity × unitCost (half up to paisa), total = Σ lines, paidAmount ≤ total.
+Item lines create PURCHASE movements. A purchase without a supplier must be paid in full (the rest has to be
+owed to someone). Supplier `due` = Σ(total − paidAmount) − Σ payments; the ledger
+lists both with the running balance.
+
+### Expenses
+
+Recurring expenses post at 00:10 Dhaka (daily, or monthly on the start date's day, the month's last day when
+shorter). Posting a day twice adds nothing; deleting a day's posting skips that day for good. Editing the
+posting changes that day only; its date cannot move.
+
+### Reports
+
+- Cash book (§4.1): orders delivered on the day; Cash / bKash / bank / Nagad are all payments of those orders by
+  method, advances included, and Advance shows that part; money out: rider payouts (Raidar), purchases paid on
+  the spot (Bazar), supplier payments (Creditor), and bKash out (expenses paid by bKash; bKash supplier payments stay under Creditor, so no amount appears
+  twice).
+  `format=xlsx` gives one tab named like `25.10.26` plus a "Cost details" tab.
+- Daily accounts (§4.2): per day sale (delivered totals with delivery charges, shown apart as DC), persons,
+  purchases per category, expenses per category, rider payouts, net = sale − purchases − expenses; month totals
+  and `metTarget` against `accounts.dailySalesTarget` when it is set.
+- P&L, sales by item and category, riders, zones for a range; dashboard: today / 7 / 30 days, due outstanding,
+  orders awaiting a delivery charge, low-stock count, a 30-day series.
+
 ## Errors
 
 Every error has this body:

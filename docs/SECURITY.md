@@ -162,6 +162,15 @@ the owner out of the admin. The design keeps guessing impractical while making t
 - **PDFs.** Rendered from the API's own templates with JavaScript off and no network (ADR 0010); every value is
   HTML-escaped. CSV exports defuse cells that start like spreadsheet formulas.
 
+## Accounts
+
+- Money and stock entries may be dated at most 7 days back and only changed inside that window, so a mistake
+  or a misuse cannot rewrite last month's books; older corrections are new entries of today.
+- The kitchen enters today's consumption and waste only. Report ranges are capped at 366 days, and PDF
+  rendering queues at most 20 documents, beyond which callers get 503.
+- Nightly jobs write audit rows without an actor; report exports carry customer phones like the owner's sheet
+  (confirm with owner whether exports should mask them).
+
 ## Logging and audit
 
 Pino redacts `password`, `token`, `accessToken`, `refreshToken`, `secret` and `otp` fields at the top level

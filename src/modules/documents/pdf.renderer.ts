@@ -8,6 +8,7 @@ import { AppConfig } from '../../config/app-config.js';
 // A document that has not rendered by then is stuck (missing font, crashed tab); the request gets a 503.
 const RENDER_TIMEOUT_MS = 15_000;
 const MAX_PARALLEL_RENDERS = 2;
+const MAX_WAITING_RENDERS = 20;
 
 function unavailable(message: string): AppError {
   return new AppError(ErrorCode.PDF_UNAVAILABLE, message, HttpStatus.SERVICE_UNAVAILABLE);
@@ -48,8 +49,12 @@ export class PdfRenderer implements OnApplicationShutdown {
 
   /** Each tab costs tens of megabytes; documents beyond the limit wait their turn. */
   private async slot(): Promise<() => void> {
-    if (this.active >= MAX_PARALLEL_RENDERS)
+    if (this.active >= MAX_PARALLEL_RENDERS) {
+      // Beyond this many waiting, more requests only hold memory; ask the caller to come back.
+      if (this.waiting.length >= MAX_WAITING_RENDERS)
+        throw unavailable('Too many documents at once; try again shortly');
       await new Promise<void>((resolve) => this.waiting.push(resolve));
+    }
     this.active += 1;
     return () => {
       this.active -= 1;

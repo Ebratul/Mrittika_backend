@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { dhakaDate, dhakaDayRange, dhakaMonthRange } from './dhaka.js';
+import {
+  dateColumn,
+  dayOf,
+  daysOfMonth,
+  dhakaDate,
+  dhakaDayRange,
+  dhakaMonthRange,
+  nextDay,
+} from './dhaka.js';
 
 describe('Dhaka business days', () => {
   it('puts 20:00 UTC on the next Dhaka day', () => {
@@ -20,5 +28,14 @@ describe('Dhaka business days', () => {
       start: new Date('2026-11-30T18:00:00.000Z'),
       end: new Date('2026-12-31T18:00:00.000Z'),
     });
+  });
+});
+
+describe('business-day columns', () => {
+  it('round-trips a day and walks a month', () => {
+    expect(dayOf(dateColumn('2026-10-25'))).toBe('2026-10-25');
+    expect(nextDay('2026-12-31')).toBe('2027-01-01');
+    expect(daysOfMonth('2026-02')).toHaveLength(28);
+    expect(daysOfMonth('2028-02').at(-1)).toBe('2028-02-29');
   });
 });

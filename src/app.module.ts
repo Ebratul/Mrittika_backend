@@ -23,10 +23,15 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { ContentModule } from './modules/content/content.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
 import { DeliveryModule } from './modules/delivery/delivery.module.js';
+import { ExpensesModule } from './modules/expenses/expenses.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { InventoryModule } from './modules/inventory/inventory.module.js';
+import { JobsModule } from './modules/jobs/jobs.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { MenusModule } from './modules/menus/menus.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
+import { PurchasesModule } from './modules/purchases/purchases.module.js';
+import { ReportsModule } from './modules/reports/reports.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './redis/redis.module.js';
@@ -60,6 +65,11 @@ import { RedisThrottlerStorage } from './redis/redis-throttler.storage.js';
     DeliveryModule,
     OrdersModule,
     BookingsModule,
+    InventoryModule,
+    PurchasesModule,
+    ExpensesModule,
+    ReportsModule,
+    JobsModule,
     HealthModule,
   ],
   providers: [

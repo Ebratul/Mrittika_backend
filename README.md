@@ -64,7 +64,7 @@ Copy `.env.example` to `.env`. The app validates every key at startup and exits 
 | `SMS_PROVIDER`                                       | no            | `console`                        | `console` logs messages (dev/test only); production refuses it until a gateway is added                                      |
 | `EMAIL_PROVIDER`                                     | no            | `console`                        | `console` logs order emails (dev/test); `none` turns email off; production refuses `console`                                 |
 | `SITE_URL`                                           | no            | —                                | Website URL for tracking links in messages (https in production)                                                             |
-| `NOTIFICATIONS_WORKER`                               | no            | `true`                           | `false` stops this process from sending queued messages                                                                      |
+| `QUEUE_WORKERS`                                      | no            | `true`                           | `false` stops this process from running queue workers (messages, nightly stock and expense jobs)                             |
 | `PDF_RENDERER`, `CHROMIUM_PATH`                      | no            | `chromium`, Playwright's browser | Invoice / kitchen-ticket PDFs (ADR 0010); install the browser with `pnpm exec playwright-core install --only-shell chromium` |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`            | for `db:seed` | —                                | First SUPER_ADMIN, created only while none exists                                                                            |
 | `STORAGE_DRIVER`                                     | no            | `minio`                          | `minio`, `s3` (any S3 bucket) or `local` (files in `MEDIA_LOCAL_DIR`, served at `/media`)                                    |
@@ -93,8 +93,9 @@ Security model, tokens and limits: [docs/SECURITY.md](docs/SECURITY.md). Auth fl
 | `pnpm db:seed`                                       | Reference data (admin from `SEED_ADMIN_*`, catalog, zones, …); safe to rerun                                      |
 | `pnpm db:seed:demo`                                  | Demo cash book and stock day for report testing; refuses `NODE_ENV=production`                                    |
 | `pnpm auth:unlock <email>`                           | Clear sign-in backoff and locks of one staff account (when no SUPER_ADMIN can sign in)                            |
+| `pnpm stock:snapshot --from <day> --to <day>`        | Write stock snapshots for past Dhaka days (the nightly job does yesterday)                                        |
 | `pnpm openapi:export`                                | Write `docs/api/openapi.json`; commit it with any endpoint change                                                 |
-| `pnpm docker:up` / `docker:down` / `docker:logs`     | Local postgres and redis                                                                                          |
+| `pnpm docker:up` / `docker:down` / `docker:logs`     | Local postgres, redis and minio                                                                                   |
 
 ## Troubleshooting
 
