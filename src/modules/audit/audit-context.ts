@@ -43,6 +43,15 @@ export class AuditContext {
     }
   }
 
+  /** A reorder records the group it reordered ("all" for a whole list) and the new order. */
+  setOrder(ids: readonly string[], groupId?: string | null): void {
+    const store = this.storage.getStore();
+    if (store) {
+      store.entityId = groupId ?? 'all';
+      store.after = { ids };
+    }
+  }
+
   setEntityId(id: string): void {
     const store = this.storage.getStore();
     if (store) store.entityId = id;

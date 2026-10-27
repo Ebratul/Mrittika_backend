@@ -31,7 +31,26 @@ services:
       timeout: 5s
       retries: 10
 
-  # `pnpm docker:up` starts only postgres and redis for `pnpm dev`; `docker compose up` adds this.
+  # Self-hosted image storage (ADR 0009). Chainguard's build of MinIO, pinned by digest: MinIO no longer
+  # publishes community images on Docker Hub. The API creates the bucket and its read policy on startup.
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:a1d2b3516a41296510f7fb49184c18b88287fa8f35cf3ce5c047289053b94964
+    # The web console is development-only (docker-compose.override.yml).
+    command: ['server', '/data']
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+    ports:
+      - '127.0.0.1:${MINIO_PORT:-9010}:9000'
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # `pnpm docker:up` starts only postgres, redis and minio for `pnpm dev`; `docker compose up` adds this.
   api:
     build: .
     env_file:
@@ -41,6 +60,7 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-mrittika}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-mrittika}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      S3_ENDPOINT: http://minio:9000
       # Production mode rejects the http dev origins and Swagger from .env; the browser talks to `pnpm dev`.
       SWAGGER_ENABLED: 'false'
       CORS_ORIGINS: ''
@@ -51,6 +71,10 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      minio:
+        condition: service_healthy
 
 volumes:
   pgdata:
+  # Uploaded images. Back it up with the database (Phase 15).
+  miniodata:

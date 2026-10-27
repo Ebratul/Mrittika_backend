@@ -1,3 +1,5 @@
+import type { ServerResponse } from 'node:http';
+
 import { type NestApplicationOptions, NotFoundException, VersioningType } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { SwaggerModule } from '@nestjs/swagger';
@@ -8,6 +10,7 @@ import { Logger } from 'nestjs-pino';
 
 import { requestIdMiddleware } from './common/middleware/request-id.middleware.js';
 import { AppConfig } from './config/app-config.js';
+import { LOCAL_MEDIA_ROUTE } from './modules/media/local-storage.provider.js';
 import { createOpenApiDocument } from './openapi/openapi.document.js';
 
 const BODY_LIMIT = '1mb';
@@ -55,9 +58,23 @@ export function configureApp(app: NestExpressApplication): void {
   app.set('trust proxy', config.get('TRUST_PROXY'));
   app.use(requestIdMiddleware);
   if (config.get('TRUST_PROXY') === false) app.use(warnOnUntrustedProxy(app.get(Logger)));
-  app.use(notFoundOutside(prefix));
   // Default CSP also covers Swagger UI: its scripts are files and it only inlines styles.
   app.use(helmet());
+  if (config.get('STORAGE_DRIVER') === 'local') {
+    // Only processed WebP variants are written there; no directory listings, long-lived caching. The
+    // website runs on another origin, so these files opt out of helmet's same-origin resource policy.
+    app.useStaticAssets(config.get('MEDIA_LOCAL_DIR'), {
+      prefix: LOCAL_MEDIA_ROUTE,
+      index: false,
+      dotfiles: 'deny',
+      immutable: true,
+      maxAge: '365d',
+      setHeaders: (res: ServerResponse) => {
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      },
+    });
+  }
+  app.use(notFoundOutside(prefix));
   app.enableCors({ origin: corsOrigins.length > 0 ? corsOrigins : false, credentials: true });
   app.use(compression());
   app.useBodyParser('json', { limit: BODY_LIMIT });

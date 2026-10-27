@@ -46,9 +46,10 @@ says which phase adds the package; later phases re-check before installing.
 | Types              | @types/node / @types/express / @types/pg / @types/compression / @types/supertest                              | 24.19.2 / 5.0.6 / 8.23.1 / 1.8.1 / 7.2.1              | Phase 2      |
 | Container base     | node (Docker image)                                                                                           | 24.22.1-trixie-slim                                   | Phase 2      |
 | Database / cache   | PostgreSQL / Redis (Docker images)                                                                            | 16-alpine / 7-alpine                                  | Phase 2      |
+| Media storage      | MinIO (Chainguard Docker image, pinned by digest, ADR 0009)                                                   | RELEASE.2026-10-23                                    | Phase 5      |
 | Password hashing   | argon2                                                                                                        | 0.45.1                                                | Phase 3      |
 | Auth               | @nestjs/jwt                                                                                                   | 12.0.3                                                | Phase 4      |
-| Media              | cloudinary                                                                                                    | 2.11.0                                                | Phase 5      |
+| Media              | @aws-sdk/client-s3 / sharp (ADR 0009)                                                                         | 3.1150.0 / 0.35.5                                     | Phase 5      |
 | Jobs               | bullmq / @nestjs/bullmq                                                                                       | 6.4.2 / 12.0.0                                        | Phase 6      |
 | Email              | resend                                                                                                        | 6.34.1                                                | Phase 6      |
 | PDF                | pdfkit                                                                                                        | 0.20.2                                                | Phase 6      |
@@ -114,6 +115,15 @@ Also from Phase 2:
   lines each in `src/`.
 - argon2 parameters are pinned in `src/common/auth/argon2-options.ts` (argon2id, 64 MiB, t = 3, p = 4) and shared
   by the API and the seed.
+
+## Phase 5 revisions
+
+- **No cloudinary.** Media is self-hosted (ADR 0009): `@aws-sdk/client-s3` 3.1150.0 talks to MinIO or any S3
+  bucket, `sharp` 0.35.5 makes the WebP variants. client-s3 is two weeks behind `latest` on purpose: the AWS SDK
+  publishes daily, and newer releases are still inside pnpm's minimum release age.
+- **No multer types or upload library.** Uploads use the `FileInterceptor` from `@nestjs/platform-express`
+  (multer 2.5.0 through the existing override), with memory storage and limits in `src/modules/media/image-upload.ts`.
+- MinIO image: `cgr.dev/chainguard/minio`, pinned by digest, in docker-compose and the e2e Testcontainers setup.
 
 ## Consequences
 

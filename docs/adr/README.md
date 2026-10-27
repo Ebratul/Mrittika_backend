@@ -13,6 +13,7 @@ one; the old one stays with its status updated. Any new dependency is recorded h
 | [0006](0006-domain-decisions-phase-3.md)     | Domain decisions accepted after the schema review | Accepted |
 | [0007](0007-opaque-refresh-tokens.md)        | Opaque, rotating refresh tokens                   | Accepted |
 | [0008](0008-cookies-and-csrf.md)             | Refresh cookies and CSRF protection               | Accepted |
+| [0009](0009-self-hosted-media-storage.md)    | Self-hosted media storage (MinIO / S3)            | Accepted |
 
 ## Template
 

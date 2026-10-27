@@ -1,21 +1,23 @@
 // ─── Content: home page, gallery, reviews, static pages, settings, business profile ───────────────────
 
 model HeroSlide {
-  id            String    @id @default(uuid(7)) @db.Uuid
-  titleBn       String
-  titleEn       String?
-  subtitleBn    String?
-  subtitleEn    String?
-  imageUrl      String
-  imagePublicId String?
-  ctaLabelBn    String?
-  ctaLabelEn    String?
-  ctaHref       String?
-  sortOrder     Int       @default(0)
-  isActive      Boolean   @default(true)
-  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
-  deletedAt     DateTime? @db.Timestamptz(3)
+  id          String    @id @default(uuid(7)) @db.Uuid
+  titleBn     String
+  titleEn     String?
+  subtitleBn  String?
+  subtitleEn  String?
+  /// Storage key prefix of the uploaded image (ADR 0009); null until an image is uploaded.
+  imageKey    String?
+  imageWidth  Int?
+  imageHeight Int?
+  ctaLabelBn  String?
+  ctaLabelEn  String?
+  ctaHref     String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime? @db.Timestamptz(3)
 
   @@index([isActive, sortOrder])
 }
@@ -38,16 +40,18 @@ model GalleryAlbum {
 }
 
 model GalleryImage {
-  id        String    @id @default(uuid(7)) @db.Uuid
-  albumId   String    @db.Uuid
-  url       String
-  publicId  String
-  captionBn String?
-  captionEn String?
-  sortOrder Int       @default(0)
-  createdAt DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
-  deletedAt DateTime? @db.Timestamptz(3)
+  id         String    @id @default(uuid(7)) @db.Uuid
+  albumId    String    @db.Uuid
+  /// Storage key prefix; variants at <storageKey>/<400|800|1600>.webp (ADR 0009).
+  storageKey String
+  width      Int
+  height     Int
+  captionBn  String?
+  captionEn  String?
+  sortOrder  Int       @default(0)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt  DateTime? @db.Timestamptz(3)
 
   album GalleryAlbum @relation("AlbumImages", fields: [albumId], references: [id], onDelete: Cascade)
 

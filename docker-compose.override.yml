@@ -1,0 +1,7 @@
+# Development only (compose merges this file automatically): MinIO's web console on the loopback interface.
+# Production deployments pass their own files with -f and leave this out.
+services:
+  minio:
+    command: ['server', '/data', '--console-address', ':9001']
+    ports:
+      - '127.0.0.1:${MINIO_CONSOLE_PORT:-9011}:9001'

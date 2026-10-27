@@ -110,6 +110,7 @@ async function seedCatalog(prisma: PrismaClient): Promise<void> {
         nameBn: dala.nameBn,
         nameEn: dala.nameEn,
         kind: ProductKind.DALA,
+        priceFrom: placeholderVariantPrice(Math.min(...DALA_PERSONS)),
         sortOrder,
         category: { connect: { id: idFor(categoryIds, 'dala') } },
         variants: {
@@ -137,6 +138,7 @@ async function seedCatalog(prisma: PrismaClient): Promise<void> {
         nameEn: item.nameEn,
         kind: ProductKind.ITEM,
         basePrice: PLACEHOLDER_PRICE,
+        priceFrom: PLACEHOLDER_PRICE,
         sortOrder,
         category: { connect: { id: idFor(categoryIds, item.categorySlug) } },
       },

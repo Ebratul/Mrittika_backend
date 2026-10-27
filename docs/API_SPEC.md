@@ -84,6 +84,156 @@ a minute and five an hour per number.
 | POST   | `/admin/customers/{id}/unblock`    | `customers:write`    |
 | GET    | `/admin/audit`                     | `audit:read`         |
 
+## Endpoints added in Phase 5
+
+Catalog, menus, content, delivery zones and riders. Public reads take `?locale=bn|en` (default `bn`): each
+translatable field comes back as `name` (English falling back to Bangla) next to `nameBn` / `nameEn`.
+
+| Method | Path                     | What                                                                             |
+| ------ | ------------------------ | -------------------------------------------------------------------------------- |
+| GET    | `/business-profile`      | Business name, address, phones, social links and stats                           |
+| GET    | `/cache/versions`        | Current version of each revalidation tag                                         |
+| GET    | `/categories`            | Active category tree with product counts (children included in the parent count) |
+| GET    | `/delivery-zones`        | Areas we deliver to, with the suggested delivery charge                          |
+| GET    | `/gallery/albums`        | Gallery albums with cover and image count                                        |
+| GET    | `/gallery/albums/{slug}` | One album with its images                                                        |
+| GET    | `/hero-slides`           | Active home page slides in order                                                 |
+| GET    | `/pages/{slug}`          | Static page (about, policy, terms); body is Markdown                             |
+| GET    | `/products`              | Product listing                                                                  |
+| GET    | `/products/{slug}`       | Product with images, variants, dala contents and related items                   |
+| GET    | `/program-menus`         | Program menu tiers with items, per-head price and minimum guests                 |
+| GET    | `/reviews`               | Approved reviews, newest first, with average, count and 1–5 distribution         |
+| POST   | `/reviews`               | Submit a review                                                                  |
+| GET    | `/set-menus`             | Set menus with items, per-person price and minimum quantity                      |
+| GET    | `/set-menus/{slug}`      | One set menu                                                                     |
+| GET    | `/site-settings`         | Settings the website may read (payment numbers, lead time, same-day ordering)    |
+
+| Method | Path                                        | Permission        |
+| ------ | ------------------------------------------- | ----------------- |
+| GET    | `/admin/business-profile`                   | `settings:manage` |
+| PUT    | `/admin/business-profile`                   | `settings:manage` |
+| GET    | `/admin/categories`                         | `catalog:write`   |
+| POST   | `/admin/categories`                         | `catalog:write`   |
+| PATCH  | `/admin/categories/reorder`                 | `catalog:write`   |
+| DELETE | `/admin/categories/{id}`                    | `catalog:write`   |
+| GET    | `/admin/categories/{id}`                    | `catalog:write`   |
+| PATCH  | `/admin/categories/{id}`                    | `catalog:write`   |
+| GET    | `/admin/delivery-zones`                     | `zones:write`     |
+| POST   | `/admin/delivery-zones`                     | `zones:write`     |
+| PATCH  | `/admin/delivery-zones/reorder`             | `zones:write`     |
+| DELETE | `/admin/delivery-zones/{id}`                | `zones:write`     |
+| PATCH  | `/admin/delivery-zones/{id}`                | `zones:write`     |
+| GET    | `/admin/gallery/albums`                     | `content:write`   |
+| POST   | `/admin/gallery/albums`                     | `content:write`   |
+| PATCH  | `/admin/gallery/albums/reorder`             | `content:write`   |
+| DELETE | `/admin/gallery/albums/{id}`                | `content:write`   |
+| GET    | `/admin/gallery/albums/{id}`                | `content:write`   |
+| PATCH  | `/admin/gallery/albums/{id}`                | `content:write`   |
+| POST   | `/admin/gallery/albums/{id}/images`         | `content:write`   |
+| PATCH  | `/admin/gallery/albums/{id}/images/reorder` | `content:write`   |
+| DELETE | `/admin/gallery/images/{id}`                | `content:write`   |
+| PATCH  | `/admin/gallery/images/{id}`                | `content:write`   |
+| GET    | `/admin/hero-slides`                        | `content:write`   |
+| POST   | `/admin/hero-slides`                        | `content:write`   |
+| PATCH  | `/admin/hero-slides/reorder`                | `content:write`   |
+| DELETE | `/admin/hero-slides/{id}`                   | `content:write`   |
+| PATCH  | `/admin/hero-slides/{id}`                   | `content:write`   |
+| PUT    | `/admin/hero-slides/{id}/image`             | `content:write`   |
+| GET    | `/admin/pages`                              | `content:write`   |
+| PUT    | `/admin/pages/{slug}`                       | `content:write`   |
+| GET    | `/admin/products`                           | `catalog:write`   |
+| POST   | `/admin/products`                           | `catalog:write`   |
+| POST   | `/admin/products/bulk-price/apply`          | `catalog:write`   |
+| POST   | `/admin/products/bulk-price/preview`        | `catalog:write`   |
+| PATCH  | `/admin/products/reorder`                   | `catalog:write`   |
+| DELETE | `/admin/products/{id}`                      | `catalog:write`   |
+| GET    | `/admin/products/{id}`                      | `catalog:write`   |
+| PATCH  | `/admin/products/{id}`                      | `catalog:write`   |
+| POST   | `/admin/products/{id}/duplicate`            | `catalog:write`   |
+| POST   | `/admin/products/{id}/images`               | `catalog:write`   |
+| PATCH  | `/admin/products/{id}/images/reorder`       | `catalog:write`   |
+| DELETE | `/admin/products/{id}/images/{imageId}`     | `catalog:write`   |
+| PUT    | `/admin/products/{id}/images/{imageId}`     | `catalog:write`   |
+| PATCH  | `/admin/products/{id}/stock-status`         | `catalog:write`   |
+| GET    | `/admin/program-menus`                      | `menus:write`     |
+| POST   | `/admin/program-menus`                      | `menus:write`     |
+| DELETE | `/admin/program-menus/{id}`                 | `menus:write`     |
+| GET    | `/admin/program-menus/{id}`                 | `menus:write`     |
+| PATCH  | `/admin/program-menus/{id}`                 | `menus:write`     |
+| PATCH  | `/admin/program-menus/{id}/items/reorder`   | `menus:write`     |
+| GET    | `/admin/reviews`                            | `content:write`   |
+| DELETE | `/admin/reviews/{id}`                       | `content:write`   |
+| POST   | `/admin/reviews/{id}/approve`               | `content:write`   |
+| POST   | `/admin/reviews/{id}/reject`                | `content:write`   |
+| GET    | `/admin/riders`                             | `riders:write`    |
+| POST   | `/admin/riders`                             | `riders:write`    |
+| DELETE | `/admin/riders/{id}`                        | `riders:write`    |
+| PATCH  | `/admin/riders/{id}`                        | `riders:write`    |
+| GET    | `/admin/set-menus`                          | `menus:write`     |
+| POST   | `/admin/set-menus`                          | `menus:write`     |
+| PATCH  | `/admin/set-menus/reorder`                  | `menus:write`     |
+| DELETE | `/admin/set-menus/{id}`                     | `menus:write`     |
+| GET    | `/admin/set-menus/{id}`                     | `menus:write`     |
+| PATCH  | `/admin/set-menus/{id}`                     | `menus:write`     |
+| PATCH  | `/admin/set-menus/{id}/items/reorder`       | `menus:write`     |
+| GET    | `/admin/site-settings`                      | `settings:manage` |
+| PUT    | `/admin/site-settings/{key}`                | `settings:manage` |
+
+### Product listing
+
+`GET /products?category=&kind=&persons=&priceMin=&priceMax=&inStock=&isHot=&isFeatured=&q=&sort=&page=&pageSize=`
+
+- `persons` keeps dalas that have that variant (2, 3, 4, 6, 8, 10). `priceMin` / `priceMax` filter on `priceFrom`,
+  the lowest live variant price of a dala or the `basePrice` of an item.
+- `category` is a slug and includes its sub-categories.
+- `sort`: `default` (featured first, then the admin's order), `price_asc` / `price_desc` (on `priceFrom`),
+  `newest`, `popular` (most order lines). With `q` and the default sort, results are ordered by relevance
+  (trigram similarity on both names). Search considers the 200 best name matches before the other filters
+  apply, which is far above the catalogue's size today.
+- `pageSize` here is 9, 12, 18 or 24.
+
+### Caching
+
+Public reads send `Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=300`, a weak `ETag`
+(`If-None-Match` → 304), `Vary: Origin, Accept-Encoding` and `X-Cache-Tags`. Tags: `categories`, `products`,
+`product:<slug>`, `menus`, `content`, `settings`. Every admin change bumps the version of the tags it touches;
+`GET /cache/versions?tags=products,menus` returns `{"products": 3, "menus": 1}` so the website can revalidate.
+
+### Image uploads
+
+`POST /admin/products/{id}/images`, `PUT /admin/hero-slides/{id}/image` and
+`POST /admin/gallery/albums/{id}/images` take `multipart/form-data` with one `file` (jpg, png or webp, at most
+5 MB, checked by content) and the text fields shown in Swagger. Stored images come back as
+
+```json
+{
+  "url": "https://media.mrittikacateringservice.com/products/0193.../0193.../800.webp",
+  "width": 1600,
+  "height": 1067,
+  "variants": [
+    { "width": 400, "url": "…/400.webp" },
+    { "width": 800, "url": "…/800.webp" },
+    { "width": 1600, "url": "…/1600.webp" }
+  ]
+}
+```
+
+`width` / `height` are those of the largest variant. Images are never upscaled: each variant lists its real
+width, and a narrow original lists fewer variants (a 1200 px photo gives 400, 800 and 1200). Errors: 400 no file, 413 too large, 422 not a jpg/png/webp, 503 `MEDIA_NOT_CONFIGURED`.
+
+### Reviews
+
+`POST /reviews` always answers 202, also when the honeypot field `website` is filled (nothing is stored then).
+Reviews stay hidden until approved. Five submissions per hour per network → 429 with `Retry-After`. HTML is
+stripped from the text.
+
+### Settings
+
+`GET /site-settings` returns the public keys only. `PUT /admin/site-settings/{key}` accepts only registered
+keys, each with its own type: `payment.bkashNumber`, `payment.nagadNumber` (phone, or `""` while not set),
+`order.minLeadHours` (integer), `order.sameDayAllowed` (boolean), `accounts.dailySalesTarget` (money or null,
+private).
+
 ## Errors
 
 Every error has this body:
@@ -114,10 +264,11 @@ Every error has this body:
 | `REQUEST_TIMEOUT`      |    408 | Handler took longer than `REQUEST_TIMEOUT_MS`                                            |
 | `CONFLICT`             |    409 | Unique value taken, or an action not allowed on this record (e.g. deactivating yourself) |
 | `LAST_SUPER_ADMIN`     |    409 | The change would leave no active SUPER_ADMIN                                             |
-| `PAYLOAD_TOO_LARGE`    |    413 | Body over 1 MB                                                                           |
+| `PAYLOAD_TOO_LARGE`    |    413 | Body over 1 MB, or an image over 5 MB                                                    |
 | `PASSWORD_POLICY`      |    422 | New password rejected; `details` lists the reasons                                       |
 | `UNPROCESSABLE`        |    422 | Valid input that the business rules refuse (zone not served, rider link rules)           |
 | `TOO_MANY_REQUESTS`    |    429 | Rate limit; may carry `Retry-After`                                                      |
 | `TOO_MANY_ATTEMPTS`    |    429 | Sign-in backoff or lock; `Retry-After` and `details.retryAfterSeconds`                   |
-| `SERVICE_UNAVAILABLE`  |    503 | Health check failed                                                                      |
+| `SERVICE_UNAVAILABLE`  |    503 | Health check failed, or image storage unreachable during an upload                       |
+| `MEDIA_NOT_CONFIGURED` |    503 | Image storage keys are not set (development only; production refuses to boot)            |
 | `INTERNAL_ERROR`       |    500 | Unexpected error; the message is generic outside development                             |

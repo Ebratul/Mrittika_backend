@@ -20,7 +20,7 @@ Prisma files are the source of truth; `test/e2e/database.e2e-spec.ts` fails when
 | Relations                  | Every relation is named (`@relation("OrderPayments")`) and states `onDelete`                                                                                                                                                                                                                                                                                        | Readable migrations and no accidental cascades                                                          |
 | `onDelete` policy          | `Cascade` only for rows owned by their parent (variants, images, dala contents, menu items, order items, status history, purchase lines, refresh tokens, addresses, gallery images). `SetNull` for optional links whose loss must not delete history (rider, zone, staff author, catalog links on order lines). `Restrict` for everything money or stock depends on | A deleted product must never delete an order line; a customer with orders cannot be removed by accident |
 | Indexes                    | Every foreign key column leads an index (checked by the e2e suite), plus the query indexes listed under [Indexes](#indexes)                                                                                                                                                                                                                                         | Joins and the admin's date-range reports                                                                |
-| Rules Prisma can't express | Check constraints in `prisma/migrations/*_check_constraints` and `*_auth_hardening` (59), named `<Table>_<rule>_check`                                                                                                                                                                                                                                              | The database rejects bad data even if a service has a bug                                               |
+| Rules Prisma can't express | Check constraints in `prisma/migrations/*_check_constraints` and `*_auth_hardening`, `*_catalog_listing`, `*_media_storage` (63), named `<Table>_<rule>_check`                                                                                                                                                                                                      | The database rejects bad data even if a service has a bug                                               |
 
 ## Migrations
 
@@ -30,6 +30,8 @@ Prisma files are the source of truth; `test/e2e/database.e2e-spec.ts` fails when
 | `20261027051433_search_trgm`       | `CREATE EXTENSION pg_trgm`; GIN trigram indexes on `Product.nameBn`, `Product.nameEn`, `Customer.phone` (Phase 5 search)                        |
 | `20261027051500_check_constraints` | Hand-written check constraints (below)                                                                                                          |
 | `20261027062553_auth_hardening`    | Phase 4: token versions, login backoff fields, temporary passwords, customer sessions and blocking (`RefreshSubject`), OTP IP hash; four checks |
+| `20261027075225_catalog_listing`   | Phase 5: `Product.priceFrom` (lowest live variant price or `basePrice`), its index, a backfill and `Product_priceFrom_check`                    |
+| `20261027081009_media_storage`     | Phase 5: images store a storage key and size instead of a Cloudinary id and URL (ADR 0009); three checks                                        |
 
 The trigram indexes are declared in the schema (`@@index([nameBn(ops: raw("gin_trgm_ops"))], type: Gin)`), so
 `prisma migrate dev` does not try to drop them. Prisma does not track check constraints, so later migrations
@@ -51,13 +53,13 @@ the schema agree.
 
 ### Catalog
 
-| Model            | Purpose                                                                                                                                 | Soft delete                           |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `Category`       | Menu categories (`CategoryType`), optional parent for sub-categories, `slug` unique                                                     | yes                                   |
-| `Product`        | A dala (`kind = DALA`, priced by variant) or an item/combo (`basePrice`). `stockStatus`, `isHot`, `isFeatured`, `minLeadHours`          | yes                                   |
-| `ProductVariant` | Person-count variant of a dala: `persons` ∈ {2, 3, 4, 6, 8, 10} (check), own `price` and unique `sku`; `@@unique([productId, persons])` | yes                                   |
-| `ProductImage`   | Cloudinary image with `publicId` so the asset can be deleted                                                                            | yes                                   |
-| `DalaComponent`  | What a dala contains ("২ পিস চিকেন রোস্ট"), edited as a list with the product                                                           | no (replaced with its product's list) |
+| Model            | Purpose                                                                                                                                                                            | Soft delete                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `Category`       | Menu categories (`CategoryType`), optional parent for sub-categories, `slug` unique                                                                                                | yes                                   |
+| `Product`        | A dala (`kind = DALA`, priced by variant) or an item/combo (`basePrice`). `stockStatus`, `isHot`, `isFeatured`, `minLeadHours`; `priceFrom` is kept in sync by the API for listing | yes                                   |
+| `ProductVariant` | Person-count variant of a dala: `persons` ∈ {2, 3, 4, 6, 8, 10} (check), own `price` and unique `sku`; `@@unique([productId, persons])`                                            | yes                                   |
+| `ProductImage`   | Product photo: `storageKey` of its WebP variants plus `width`/`height` of the largest (ADR 0009), `alt`, `sortOrder` (first = card image)                                          | deleted with its files                |
+| `DalaComponent`  | What a dala contains ("২ পিস চিকেন রোস্ট"), edited as a list with the product                                                                                                      | no (replaced with its product's list) |
 
 ### Menus
 
@@ -112,18 +114,18 @@ while the order is `PENDING_CONFIRMATION` or `CANCELLED`; a cancelled order has 
 
 ### Content and system
 
-| Model             | Purpose                                                                                                                     | Soft delete |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| `HeroSlide`       | Home page slider                                                                                                            | yes         |
-| `GalleryAlbum`    | Photo albums (`slug` unique)                                                                                                | yes         |
-| `GalleryImage`    | Cloudinary photos in an album                                                                                               | yes         |
-| `Review`          | Customer review, `rating` 1–5 (check), hidden until approved; text kept in the language it was written in                   | yes         |
-| `Page`            | Static pages by `slug` (about, policy, terms), Markdown bodies in bn/en                                                     | yes         |
-| `SiteSetting`     | Key → JSON value read by the API (lead time, payment numbers, sales target)                                                 | no          |
-| `BusinessProfile` | Exactly one row (`singleton` unique and true by check): names, tagline, address, phones, WhatsApp, map, social, stats       | no          |
-| `AuditLog`        | Append-only record of mutating admin actions: actor, dotted `action`, `entity`, `entityId`, before/after JSON               | no          |
-| `Notification`    | Outbox for SMS / WhatsApp / email (`NotificationChannel`, `NotificationStatus`), drained by a worker. Never holds OTP codes | no          |
-| `Counter`         | Named sequences; `orderNo` is incremented with `UPDATE … RETURNING` inside the order transaction                            | no          |
+| Model             | Purpose                                                                                                                     | Soft delete            |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `HeroSlide`       | Home page slider; optional image as `imageKey` + `imageWidth`/`imageHeight` (all or none, by check)                         | yes                    |
+| `GalleryAlbum`    | Photo albums (`slug` unique)                                                                                                | yes                    |
+| `GalleryImage`    | Photo in an album: `storageKey`, `width`, `height`, captions in bn/en                                                       | deleted with its files |
+| `Review`          | Customer review, `rating` 1–5 (check), hidden until approved; text kept in the language it was written in                   | yes                    |
+| `Page`            | Static pages by `slug` (about, policy, terms), Markdown bodies in bn/en                                                     | yes                    |
+| `SiteSetting`     | Key → JSON value read by the API (lead time, payment numbers, sales target)                                                 | no                     |
+| `BusinessProfile` | Exactly one row (`singleton` unique and true by check): names, tagline, address, phones, WhatsApp, map, social, stats       | no                     |
+| `AuditLog`        | Append-only record of mutating admin actions: actor, dotted `action`, `entity`, `entityId`, before/after JSON               | no                     |
+| `Notification`    | Outbox for SMS / WhatsApp / email (`NotificationChannel`, `NotificationStatus`), drained by a worker. Never holds OTP codes | no                     |
+| `Counter`         | Named sequences; `orderNo` is incremented with `UPDATE … RETURNING` inside the order transaction                            | no                     |
 
 ## Enums
 
@@ -176,7 +178,7 @@ keyed by delivery day), `Payment.receivedAt`, `Expense.date`, `Expense(categoryI
 `Purchase(category, date)`, `StockMovement(itemId, date)`, `StockMovement(date, type)`, `RiderPayout(riderId,
 date)`, `SupplierPayment(supplierId, date)`, `EventBooking.status`, `EventBooking.eventDate`, `Review(isApproved,
 createdAt)`, `Notification(status, createdAt)`, `AuditLog(entity, entityId)`, `AuditLog.createdAt`,
-`OtpCode(phone, purpose, createdAt)`, plus one per foreign key. Trigram GIN: `Product.nameBn`, `Product.nameEn`,
+`OtpCode(phone, purpose, createdAt)`, `Product.priceFrom` (price filter and sort), plus one per foreign key. Trigram GIN: `Product.nameBn`, `Product.nameEn`,
 `Customer.phone`.
 
 ## Soft delete
@@ -197,7 +199,10 @@ await this.prisma.db.product.update({ where: { id }, data: { deletedAt: new Date
 ```
 
 Nested reads (`include`, relation filters) are not filtered and must say `where: { deletedAt: null }`. Unique
-keys cover deleted rows too, so re-creating a deleted slug means restoring the old row. The model list in the
+keys cover deleted rows too, so re-creating a deleted slug means restoring the old row (a removed
+`ProgramMenu` tier is revived this way). Image rows (`ProductImage`, `GalleryImage`, `HeroSlide` images) are
+the exception: removing one deletes the row and its stored files, because a public URL must stop working; the
+audit log keeps the row. Removing an album deletes its photos the same way. The model list in the
 extension is checked against the database by the e2e suite. See [ADR 0005](adr/0005-soft-delete.md).
 
 ## Money and arithmetic
@@ -345,6 +350,7 @@ erDiagram
     String descriptionBn "nullable"
     String descriptionEn "nullable"
     Decimal_12_2 basePrice "nullable"
+    Decimal_12_2 priceFrom "nullable"
     Decimal_12_2 compareAtPrice "nullable"
     StockStatus stockStatus
     Boolean isHot
@@ -373,8 +379,9 @@ erDiagram
   ProductImage {
     Uuid id PK
     Uuid productId FK
-    String url
-    String publicId
+    String storageKey
+    Int width
+    Int height
     String alt "nullable"
     Int sortOrder
     Timestamptz createdAt
@@ -686,8 +693,9 @@ erDiagram
     String titleEn "nullable"
     String subtitleBn "nullable"
     String subtitleEn "nullable"
-    String imageUrl
-    String imagePublicId "nullable"
+    String imageKey "nullable"
+    Int imageWidth "nullable"
+    Int imageHeight "nullable"
     String ctaLabelBn "nullable"
     String ctaLabelEn "nullable"
     String ctaHref "nullable"
@@ -714,8 +722,9 @@ erDiagram
   GalleryImage {
     Uuid id PK
     Uuid albumId FK
-    String url
-    String publicId
+    String storageKey
+    Int width
+    Int height
     String captionBn "nullable"
     String captionEn "nullable"
     Int sortOrder

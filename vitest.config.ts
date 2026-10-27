@@ -14,7 +14,7 @@ export default defineConfig({
         'src/**/*.spec.ts',
         'src/**/*.module.ts',
         // Exercised through HTTP and measured by `pnpm test:e2e:cov` with 80% thresholds.
-        'src/modules/{auth,users,customers,audit}/**',
+        'src/modules/{auth,users,customers,audit,catalog,menus,content,delivery}/**',
       ],
       // Starting floor while the codebase is mostly wiring; raised in Phase 15.
       thresholds: { lines: 60, functions: 60, branches: 60, statements: 60 },

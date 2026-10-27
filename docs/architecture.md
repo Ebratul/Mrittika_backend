@@ -20,10 +20,15 @@ src/
 │   ├── interceptors/       TimeoutInterceptor, PaginatedEnvelopeInterceptor
 │   ├── pipes/              validation pipe (Nest StandardSchemaValidationPipe + our error format)
 │   ├── decorators/         @Public(), @ApiPaginated()
-│   ├── dto/                paginationQuerySchema, Paginated<T>
+│   ├── dto/                paginationQuerySchema, Paginated<T>, shared field schemas
+│   ├── cache/              @PublicCache(), cache tags and their Redis versions
+│   ├── i18n/, slug/        locale picking, Bangla digits, Bangla → Latin slugs
 │   └── middleware/         request id
 ├── modules/
-│   └── health/             /health and /health/live
+│   ├── health/             /health and /health/live
+│   ├── auth/, users/, customers/, audit/      Phase 4
+│   ├── catalog/, menus/, content/, delivery/  Phase 5 public and admin routes
+│   └── media/              StorageProvider (MinIO / S3 / local disk), uploads and WebP variants (ADR 0009)
 └── generated/prisma/       Prisma client, generated on install (gitignored)
 ```
 
@@ -125,8 +130,8 @@ logged at debug level in development only.
 `src/config/env.schema.ts` is the list of variables; `.env.example` documents each one. The environment is parsed
 once at startup. Every missing or invalid key is listed in one error and the process exits with code 1. An empty
 value (`KEY=`) counts as unset. `NODE_ENV` defaults to `production` when unset. In production the schema
-rejects `SWAGGER_ENABLED=true` and non-https CORS origins; CORS entries must be bare origins everywhere. Keys for later phases (JWT, Cloudinary) are optional now but validated when
-present. Code reads values through `AppConfig.get('KEY')`, typed from the schema.
+rejects `SWAGGER_ENABLED=true` and non-https CORS origins; CORS entries must be bare origins everywhere. Media storage keys are optional in development (uploads answer 503) and
+required in production, where the media module refuses to start without them. Code reads values through `AppConfig.get('KEY')`, typed from the schema.
 
 ## OpenAPI
 
@@ -139,8 +144,8 @@ differs from a fresh export (ADR 0002).
 
 The `Dockerfile` has three stages (deps → build → runtime) on `node:24.22.1-trixie-slim`. The runtime stage holds
 production dependencies only, runs as user `node`, and checks `/api/v1/health/live` every 30 s. The entrypoint
-runs `prisma migrate deploy` and then the app. `docker-compose.yml` runs postgres:16-alpine, redis:7-alpine and
-the API. Every port is published on 127.0.0.1 only (published ports bypass host firewalls); host ports come
-from `POSTGRES_PORT`, `REDIS_PORT` and `PORT`. `POSTGRES_PASSWORD` and `REDIS_PASSWORD` are required, and Redis
+runs `prisma migrate deploy` and then the app. `docker-compose.yml` runs postgres:16-alpine, redis:7-alpine, MinIO
+(image storage, `miniodata` volume) and the API; `docker-compose.override.yml` adds the MinIO console for development. Every port is published on 127.0.0.1 only (published ports bypass host firewalls); host ports come
+from `POSTGRES_PORT`, `REDIS_PORT`, `MINIO_PORT`, `MINIO_CONSOLE_PORT` and `PORT`. `POSTGRES_PASSWORD` and `REDIS_PASSWORD` are required, and Redis
 runs with `--requirepass`. Inside compose the API always runs with `NODE_ENV=production`, Swagger off and no CORS origins (the browser
 uses `pnpm dev`; deployment sets https origins in Phase 15).

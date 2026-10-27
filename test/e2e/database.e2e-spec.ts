@@ -78,6 +78,8 @@ describe('migrations', () => {
       'search_trgm',
       'check_constraints',
       'auth_hardening',
+      'catalog_listing',
+      'media_storage',
     ]);
     expect(migrations.every((m) => m.finished)).toBe(true);
   });

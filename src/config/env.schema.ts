@@ -57,9 +57,22 @@ const envSchema = z
     OTP_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
     // Only the console provider exists until the SMS gateway is chosen; SmsModule refuses it in production.
     SMS_PROVIDER: z.enum(['console']).default('console'),
-    CLOUDINARY_CLOUD_NAME: z.string().optional(),
-    CLOUDINARY_API_KEY: z.string().optional(),
-    CLOUDINARY_API_SECRET: z.string().optional(),
+    // Media storage (ADR 0009). minio and s3 use the S3 API; local writes files and serves them at /media.
+    STORAGE_DRIVER: z.enum(['minio', 's3', 'local']).default('minio'),
+    S3_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+    S3_REGION: z.string().min(1).default('us-east-1'),
+    S3_BUCKET: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, 'a lowercase S3 bucket name')
+      .default('mrittika-media'),
+    S3_ACCESS_KEY: z.string().min(3).optional(),
+    S3_SECRET_KEY: z.string().min(8).optional(),
+    // Where browsers fetch images, e.g. http://localhost:9010/mrittika-media or a CDN in front of the bucket.
+    MEDIA_PUBLIC_BASE_URL: z
+      .url({ protocol: /^https?$/ })
+      .transform((value) => value.replace(/\/+$/, ''))
+      .optional(),
+    MEDIA_LOCAL_DIR: z.string().min(1).default('.data/media'),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
@@ -75,6 +88,13 @@ const envSchema = z
         code: 'custom',
         path: ['SWAGGER_ENABLED'],
         message: 'must be false when NODE_ENV=production',
+      });
+    }
+    if (env.MEDIA_PUBLIC_BASE_URL && !env.MEDIA_PUBLIC_BASE_URL.startsWith('https://')) {
+      context.addIssue({
+        code: 'custom',
+        path: ['MEDIA_PUBLIC_BASE_URL'],
+        message: 'must use https when NODE_ENV=production',
       });
     }
     if (!env.COOKIE_SECURE) {

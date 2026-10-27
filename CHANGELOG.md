@@ -7,6 +7,17 @@ Versions follow [Semantic Versioning](https://semver.org/); v1.0.0 is tagged at 
 
 ### Added
 
+- Phase 5: public catalog (category tree with counts, product list with filters, search in Bangla and English,
+  sort, pagination; product detail with variants, dala contents and related products), program and set menus,
+  hero slides, gallery, pages, approved reviews with a rating summary, delivery zones, business profile and
+  public site settings. Public reads are cacheable (`s-maxage`, ETag, cache tags, `GET /cache/versions`).
+- Phase 5: admin CRUD for categories (two levels), products (variants, dala contents, duplicate, stock status,
+  reorder, bulk price preview/apply), menus, slides, albums, pages, reviews (approve, reject), settings registry,
+  business profile, zones and riders; every change is audited and bumps the cache tags it touches.
+- Phase 5: self-hosted image storage (ADR 0009): MinIO in docker-compose, `StorageProvider` for MinIO, S3 or
+  local disk, multipart uploads checked by content, metadata stripped, WebP variants 400/800/1600 px.
+- Phase 5: Bangla → Latin slugs, `Product.priceFrom` for price filter and sort.
+
 - Phase 4: staff sign-in (email + argon2id password) with 15-minute access tokens and rotating opaque refresh
   tokens in the httpOnly `mcs_rt` cookie; reuse detection revokes the session family; `tokenVersion` ends all
   sessions on logout-all, password change, role change, deactivation and reset.
@@ -49,6 +60,8 @@ Versions follow [Semantic Versioning](https://semver.org/); v1.0.0 is tagged at 
 - Phase 1: pnpm 12.15.0 with exact version pinning, Node 24.22.1 LTS.
 
 ### Changed
+
+- Phase 5: Cloudinary is not used; image rows store a storage key and size (migration `media_storage`).
 
 - Phase 4: `docs/rbac.md` is the permission map (checked by a test); `JWT_REFRESH_SECRET` / `JWT_REFRESH_TTL`
   replaced by `STAFF_REFRESH_TTL` / `CUSTOMER_REFRESH_TTL`; `JWT_ACCESS_SECRET` and `OTP_PEPPER` are required; the

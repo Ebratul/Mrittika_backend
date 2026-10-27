@@ -10,7 +10,7 @@ The two are linked only by `docs/api/openapi.json` ([ADR 0002](docs/adr/0002-two
 
 ## Stack
 
-NestJS 12 (ESM, TypeScript strict), PostgreSQL 16 with Prisma 7, Redis 7, Zod 4 validation, Swagger, pino
+NestJS 12 (ESM, TypeScript strict), PostgreSQL 16 with Prisma 7, Redis 7, MinIO for images, Zod 4 validation, Swagger, pino
 logging, Vitest with Testcontainers. Exact versions and the reasons for them: [ADR 0001](docs/adr/0001-stack.md).
 How requests, errors and logs work: [docs/architecture.md](docs/architecture.md).
 
@@ -26,7 +26,7 @@ How requests, errors and logs work: [docs/architecture.md](docs/architecture.md)
 git clone https://github.com/muhammadMilon/Mrittika-Backend.git Mrittika_backend && cd Mrittika_backend
 cp .env.example .env
 pnpm install          # dependencies, git hooks, Prisma client
-pnpm docker:up        # postgres + redis, waits until healthy
+pnpm docker:up        # postgres, redis and minio, waits until healthy
 pnpm db:migrate:deploy && pnpm db:seed   # schema and reference data (set SEED_ADMIN_* in .env first)
 pnpm dev              # http://localhost:4000/api/v1/health
 ```
@@ -44,25 +44,30 @@ To run the API in a container as well: `docker compose up -d --build`.
 
 Copy `.env.example` to `.env`. The app validates every key at startup and exits listing the bad ones.
 
-| Key                                                  | Required      | Default                  | Purpose                                                                                     |
-| ---------------------------------------------------- | ------------- | ------------------------ | ------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`, `REDIS_URL`                          | yes           | —                        | Postgres and Redis connections                                                              |
-| `POSTGRES_*`, `REDIS_PASSWORD`, `*_PORT`             | compose       | —                        | Local containers (`docker-compose.yml`)                                                     |
-| `NODE_ENV`                                           | no            | `production`             | `development` enables pretty logs and error messages                                        |
-| `PORT`, `API_PREFIX`                                 | no            | `4000`, `api`            | Routes are `/<API_PREFIX>/v1/...`                                                           |
-| `CORS_ORIGINS`                                       | no            | none                     | Allowed frontend origins (credentials); also the CSRF origin allowlist; https in production |
-| `TRUST_PROXY`                                        | no            | `false`                  | Which proxies to trust for the client IP                                                    |
-| `THROTTLE_TTL`, `THROTTLE_LIMIT`                     | no            | `60000`, `100`           | Global per-IP rate limit                                                                    |
-| `REQUEST_TIMEOUT_MS`, `LOG_LEVEL`, `SWAGGER_ENABLED` | no            | `30000`, `info`, `false` | Swagger must be off in production                                                           |
-| `JWT_ACCESS_SECRET`                                  | yes           | —                        | Signs access tokens; 32+ characters (`openssl rand -base64 48`)                             |
-| `JWT_ACCESS_TTL`, `CUSTOMER_ACCESS_TTL`              | no            | `15m`, `30m`             | Staff / customer access token lifetime                                                      |
-| `STAFF_REFRESH_TTL`, `CUSTOMER_REFRESH_TTL`          | no            | `7d`, `30d`              | Refresh session lifetime per sign-in                                                        |
-| `COOKIE_DOMAIN`                                      | no            | host only                | Refresh cookie domain                                                                       |
-| `COOKIE_SECURE`                                      | no            | `true`                   | Must be `true` in production; `false` only for plain-http local development                 |
-| `OTP_PEPPER`                                         | yes           | —                        | HMAC key for stored OTP codes; 32+ characters                                               |
-| `OTP_TTL_SECONDS`                                    | no            | `300`                    | OTP lifetime (60–900)                                                                       |
-| `SMS_PROVIDER`                                       | no            | `console`                | `console` logs messages (dev/test only); production refuses it until a gateway is added     |
-| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`            | for `db:seed` | —                        | First SUPER_ADMIN, created only while none exists                                           |
+| Key                                                  | Required      | Default                          | Purpose                                                                                     |
+| ---------------------------------------------------- | ------------- | -------------------------------- | ------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`, `REDIS_URL`                          | yes           | —                                | Postgres and Redis connections                                                              |
+| `POSTGRES_*`, `REDIS_PASSWORD`, `*_PORT`             | compose       | —                                | Local containers (`docker-compose.yml`)                                                     |
+| `NODE_ENV`                                           | no            | `production`                     | `development` enables pretty logs and error messages                                        |
+| `PORT`, `API_PREFIX`                                 | no            | `4000`, `api`                    | Routes are `/<API_PREFIX>/v1/...`                                                           |
+| `CORS_ORIGINS`                                       | no            | none                             | Allowed frontend origins (credentials); also the CSRF origin allowlist; https in production |
+| `TRUST_PROXY`                                        | no            | `false`                          | Which proxies to trust for the client IP                                                    |
+| `THROTTLE_TTL`, `THROTTLE_LIMIT`                     | no            | `60000`, `100`                   | Global per-IP rate limit                                                                    |
+| `REQUEST_TIMEOUT_MS`, `LOG_LEVEL`, `SWAGGER_ENABLED` | no            | `30000`, `info`, `false`         | Swagger must be off in production                                                           |
+| `JWT_ACCESS_SECRET`                                  | yes           | —                                | Signs access tokens; 32+ characters (`openssl rand -base64 48`)                             |
+| `JWT_ACCESS_TTL`, `CUSTOMER_ACCESS_TTL`              | no            | `15m`, `30m`                     | Staff / customer access token lifetime                                                      |
+| `STAFF_REFRESH_TTL`, `CUSTOMER_REFRESH_TTL`          | no            | `7d`, `30d`                      | Refresh session lifetime per sign-in                                                        |
+| `COOKIE_DOMAIN`                                      | no            | host only                        | Refresh cookie domain                                                                       |
+| `COOKIE_SECURE`                                      | no            | `true`                           | Must be `true` in production; `false` only for plain-http local development                 |
+| `OTP_PEPPER`                                         | yes           | —                                | HMAC key for stored OTP codes; 32+ characters                                               |
+| `OTP_TTL_SECONDS`                                    | no            | `300`                            | OTP lifetime (60–900)                                                                       |
+| `SMS_PROVIDER`                                       | no            | `console`                        | `console` logs messages (dev/test only); production refuses it until a gateway is added     |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`            | for `db:seed` | —                                | First SUPER_ADMIN, created only while none exists                                           |
+| `STORAGE_DRIVER`                                     | no            | `minio`                          | `minio`, `s3` (any S3 bucket) or `local` (files in `MEDIA_LOCAL_DIR`, served at `/media`)   |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`              | minio / s3    | —, `us-east-1`, `mrittika-media` | Bucket location; the endpoint is required for minio                                         |
+| `S3_ACCESS_KEY`, `S3_SECRET_KEY`                     | in production | —                                | Bucket credentials; docker-compose also uses them as the MinIO root user                    |
+| `MEDIA_PUBLIC_BASE_URL`                              | in production | —                                | Public URL of the bucket or its CDN (https in production)                                   |
+| `MINIO_PORT`, `MINIO_CONSOLE_PORT`                   | compose       | `9010`, `9011`                   | Host ports of MinIO's S3 API and its development console                                    |
 
 Security model, tokens and limits: [docs/SECURITY.md](docs/SECURITY.md). Auth flows and error codes:
 [docs/API_SPEC.md](docs/API_SPEC.md).

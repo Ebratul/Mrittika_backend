@@ -8,7 +8,7 @@ Both repos keep this table in step. Phases 1 and 15 touch both repos; 2–7 are 
 | 2 Backend foundation                                  | done        | [Backend #2](https://github.com/muhammadMilon/Mrittika-Backend/pull/2)                                                                           | 2026-10-27 | Squash-merged with Phase 3 as 8192700. Vitest and native Zod validation replace Jest and nestjs-zod (ADR 0001) |
 | 3 Database schema & seed                              | done        | [Backend #3](https://github.com/muhammadMilon/Mrittika-Backend/pull/3) (in #2)                                                                   | 2026-10-27 | 42 models, 3 migrations, idempotent seed with flagged placeholders (prisma/seed-data/README.md)                |
 | 4 Auth, RBAC, users, customers                        | done        | [Backend #4](https://github.com/muhammadMilon/Mrittika-Backend/pull/4)                                                                           | 2026-10-27 | 27 endpoints; staff + customer auth, RBAC map, audit; SMS provider still open (console only)                   |
-| 5 Catalog, menus, content, media API                  | not started |                                                                                                                                                  |            |                                                                                                                |
+| 5 Catalog, menus, content, media API                  | done        | [Backend #5](https://github.com/muhammadMilon/Mrittika-Backend/pull/5)                                                                           | 2026-10-27 | 84 endpoints; self-hosted MinIO media (ADR 0009); cache tags for the website                                   |
 | 6 Orders, payments, delivery, bookings API            | not started |                                                                                                                                                  |            |                                                                                                                |
 | 7 Inventory, purchases, expenses, reports API         | not started |                                                                                                                                                  |            |                                                                                                                |
 | 8 Frontend foundation & design system                 | not started |                                                                                                                                                  |            |                                                                                                                |
@@ -22,15 +22,15 @@ Both repos keep this table in step. Phases 1 and 15 touch both repos; 2–7 are 
 
 ## Next session starts here
 
-Phase 5 — Catalog, menus, content & media API. Merge PR #4 first, then:
+Phase 6 — Orders, payments, delivery, bookings API.
 
 ```bash
 cd /storage/Mrittika/Mrittika_backend && git switch main && git pull && pnpm install && pnpm docker:up
 ```
 
-Phase 5 builds on the permission map (`catalog:write`, `menus:write`, `content:write`, `settings:manage`), the
-audit interceptor (`@Audited`) and `PrismaService.db`. Public routes need `@Public()`. Cloudinary keys go in
-`.env` before uploads. Still open for the owner: SMS provider and sender ID (production cannot start without
-one), real prices and menus (`prisma/seed-data/README.md`).
+Phase 6 builds on `Product.priceFrom` and variants (server-side pricing), delivery zones and riders, the
+settings registry (`order.minLeadHours`, `order.sameDayAllowed`, payment numbers) and cache tags. Still open for
+the owner: SMS provider and sender ID (production cannot start without one), real prices and menus
+(`prisma/seed-data/README.md`).
 
 The frontend copy of this file still shows Phases 2–4 as not started; it is synced when Phase 8 starts.

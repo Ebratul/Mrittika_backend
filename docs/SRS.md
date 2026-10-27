@@ -46,7 +46,7 @@ Priority: **M** must have for launch, **S** should have, **C** could have.
 | FR-13 | Program Menu tiers BASIC / STANDARD / PREMIUM with item list, per-head price and minimum guests                   | M   | 5, 10 | ProgramMenu, ProgramMenuItem           |
 | FR-14 | Set menus with fixed items, per-person price and minimum quantity                                                 | M   | 5, 10 | SetMenu, SetMenuItem                   |
 | FR-15 | Shop listing with category filter, price filter, sort, page sizes 9/12/18/24, in-stock filter and text search     | M   | 5, 10 | Product (trigram index)                |
-| FR-16 | Images upload to Cloudinary with signed requests and are deleted with their record                                | S   | 5     | ProductImage, GalleryImage, HeroSlide  |
+| FR-16 | Images upload to self-hosted storage (MinIO/S3, ADR 0009) as WebP variants and are deleted with their record      | S   | 5     | ProductImage, GalleryImage, HeroSlide  |
 
 ### Orders, payments and delivery
 
