@@ -66,6 +66,17 @@ export class TrackingService {
     );
   }
 
+  /** For paying online: the same rule again, so a payment page cannot be opened by order number alone. */
+  async orderId(orderNo: string, phone: string, ip: string | null): Promise<string> {
+    const row = await this.find(phone, ip, () =>
+      this.prisma.order.findFirst({
+        where: { orderNo, contactPhone: phone },
+        select: { id: true },
+      }),
+    );
+    return row.id;
+  }
+
   async myOrders(
     customerId: string,
     page: number,

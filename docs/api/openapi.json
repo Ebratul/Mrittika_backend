@@ -37627,6 +37627,189 @@
         ]
       }
     },
+    "/api/v1/payments/bkash": {
+      "post": {
+        "description": "Order number and phone must both match, as in tracking. Send the customer to redirectUrl; bKash returns them to the order page with ?payment=success, failed, cancelled or pending.",
+        "operationId": "OnlinePaymentsController_start_v1",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "orderNo": {
+                    "pattern": "^MCS-\\d{6,}$",
+                    "type": "string"
+                  },
+                  "phone": {
+                    "example": "01712345678",
+                    "maxLength": 32,
+                    "pattern": "^01[3-9]\\d{8}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "orderNo",
+                  "phone"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "redirectUrl": {
+                      "description": "bKash's payment page, or null when an earlier payment already settled the order",
+                      "format": "uri",
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "redirectUrl"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Where to send the customer"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "NOT_FOUND"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "CONFLICT: cancelled, or an earlier payment is still being checked"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "TOO_MANY_REQUESTS"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "SERVICE_UNAVAILABLE: bKash is not set up or does not answer"
+          }
+        },
+        "summary": "Start a bKash payment for what is due on an order",
+        "tags": [
+          "payments: online"
+        ]
+      }
+    },
+    "/api/v1/payments/bkash/callback": {
+      "get": {
+        "operationId": "OnlinePaymentsController_callback_v1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "paymentID",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": true,
+            "schema": {
+              "maxLength": 20,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "To the order page"
+          }
+        },
+        "summary": "The customer's browser coming back from bKash",
+        "tags": [
+          "payments: online"
+        ]
+      }
+    },
+    "/api/v1/payments/methods": {
+      "get": {
+        "operationId": "OnlinePaymentsController_methods_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bkash": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "demo": {
+                          "description": "bKash's sandbox: no real money moves",
+                          "type": "boolean"
+                        },
+                        "online": {
+                          "description": "Customers can pay on the bKash page",
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "online",
+                        "demo"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "bkash"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Online payment methods"
+          }
+        },
+        "summary": "Which online payments the website offers",
+        "tags": [
+          "payments: online"
+        ]
+      }
+    },
     "/api/v1/products": {
       "get": {
         "description": "Filters combine. `persons` keeps dalas offered for that party size; prices compare the \"from\" price (cheapest variant or base price); `q` matches Bangla or English names by similarity and substring.",

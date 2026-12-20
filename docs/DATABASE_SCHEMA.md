@@ -35,6 +35,7 @@ Prisma files are the source of truth; `test/e2e/database.e2e-spec.ts` fails when
 | `20261027092313_orders_checkout`   | Phase 6: `PaymentIntent`, `Order.paymentIntent`/`paymentTrxId`, booking contact snapshot, quote note and lifecycle timestamps; two checks                                                     |
 | `20261027093000_order_locale`      | Phase 6: `Locale` enum; `Order.locale`, `EventBooking.locale` (language of the customer's messages)                                                                                           |
 | `20261027125849_phase15_indexes`   | Phase 15: `Order(status, createdAt DESC)`, `AuditLog(action, createdAt DESC)`, trigram GIN on `Order.orderNo/contactPhone/contactName` and `Customer.name` ([performance.md](performance.md)) |
+| `20261220080000_online_payments`   | `OnlinePayment` for bKash checkout                                                                                                                                                            |
 
 The trigram indexes are declared in the schema (`@@index([nameBn(ops: raw("gin_trgm_ops"))], type: Gin)`), so
 `prisma migrate dev` does not try to drop them. Prisma does not track check constraints, so later migrations
@@ -82,6 +83,7 @@ the schema agree.
 | `OrderItem`          | Order line. Names, variant labels, persons and `unitPrice` are snapshots taken at checkout; catalog links become null if the catalog row is removed. `lineTotal = unitPrice × quantity` (check)                                                                                                                                                                                                | no                                 |
 | `OrderStatusHistory` | Append-only log of status transitions with the staff member and note                                                                                                                                                                                                                                                                                                                           | no                                 |
 | `Payment`            | A receipt (`PaymentMethod`, `isAdvance`, `trxId` unique per method). A refund is its own row with a negative amount and `refundOfId`, so `paid = Σ amount`                                                                                                                                                                                                                                     | yes (entry mistakes)               |
+| `OnlinePayment`      | One visit to the bKash page (`gatewayPaymentId` unique, amount, `OnlinePaymentStatus`, `trxId`); the money counts only as the `Payment` written when it completes (ADR 0012)                                                                                                                                                                                                                   | no                                 |
 
 Order checks: `total = subtotal − discount + COALESCE(deliveryCharge, 0)`; `deliveryCharge` may be null only
 while the order is `PENDING_CONFIRMATION` or `CANCELLED`; a cancelled order has a `cancelReason`; every amount is
@@ -146,6 +148,7 @@ while the order is `PENDING_CONFIRMATION` or `CANCELLED`; a cancelled order has 
 | `OrderSource`         | WEB, PHONE, WHATSAPP, ADMIN                                                                                          |
 | `PaymentStatus`       | UNPAID, PARTIAL, PAID, REFUNDED                                                                                      |
 | `PaymentIntent`       | COD, BKASH, NAGAD (what the customer chose at checkout; not a payment)                                               |
+| `OnlinePaymentStatus` | CREATED, CAPTURED (taken, not on the order yet), COMPLETED, FAILED, CANCELLED                                        |
 | `Locale`              | bn, en                                                                                                               |
 | `PaymentMethod`       | CASH, BKASH, NAGAD, BANK                                                                                             |
 | `EventType`           | WEDDING, AKIKA, GAYE_HOLUD, MILAD, CORPORATE, FAMILY, OTHER                                                          |
@@ -518,6 +521,16 @@ erDiagram
     String note "nullable"
     Timestamptz createdAt
   }
+  OnlinePayment {
+    uuid id PK
+    uuid orderId FK
+    text gatewayPaymentId UK
+    decimal amount
+    OnlinePaymentStatus status
+    text trxId "nullable"
+    timestamptz createdAt
+    timestamptz updatedAt
+  }
   Payment {
     Uuid id PK
     Uuid orderId FK
@@ -870,6 +883,7 @@ erDiagram
   Order ||--o{ OrderStatusHistory : OrderStatusHistory
   User |o--o{ OrderStatusHistory : OrderStatusChangedBy
   Order ||--o{ Payment : OrderPayments
+  Order ||--o{ OnlinePayment : "OrderOnlinePayments"
   User |o--o{ Payment : PaymentReceivedBy
   Payment |o--o{ Payment : PaymentRefunds
   Rider ||--o{ RiderPayout : RiderPayouts

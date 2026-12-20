@@ -80,7 +80,10 @@ due   = total − paid
 - A refund is its own payment row with a **negative** amount that points at the payment it refunds
   (`refundOfId`), so `paid = Σ payments.amount` already nets refunds. A refund never exceeds what is left of the
   original payment.
-- bKash and Nagad are recorded manually with the transaction ID. Online gateway: **OPEN**.
+- bKash can be paid online (ADR 0012): the customer pays what is due at that moment, recorded as an advance with
+  its TrxID. A delivery charge set afterwards is collected on delivery. Refunding the row here does not send the
+  money back; that is done in bKash's merchant panel. Nagad, and bKash while online payment is off, are recorded
+  manually with the transaction ID.
 - Money is `Decimal(12,2)` in the database and integer paisa in UI arithmetic.
 
 _Worked example_ (subtotal illustrative; delivery charge, advance and rider from the Phase 13 test scenario):

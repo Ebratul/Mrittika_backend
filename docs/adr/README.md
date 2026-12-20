@@ -16,6 +16,7 @@ one; the old one stays with its status updated. Any new dependency is recorded h
 | [0009](0009-self-hosted-media-storage.md)    | Self-hosted media storage (MinIO / S3)            | Accepted |
 | [0010](0010-pdf-documents-with-chromium.md)  | PDF documents through headless Chromium           | Accepted |
 | [0011](0011-chat-assistant-service.md)       | Chat assistant as a separate Python service       | Accepted |
+| [0012](0012-bkash-online-payment.md)         | bKash online payment                              | Accepted |
 
 ## Template
 

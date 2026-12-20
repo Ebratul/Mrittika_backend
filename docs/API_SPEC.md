@@ -239,6 +239,16 @@ keys, each with its own type: `payment.bkashNumber`, `payment.nagadNumber` (phon
 `order.minLeadHours` (integer), `order.sameDayAllowed` (boolean), `accounts.dailySalesTarget` (money or null,
 private).
 
+### Online payment
+
+| Method | Path                       | Auth                                                          |
+| ------ | -------------------------- | ------------------------------------------------------------- |
+| GET    | `/payments/methods`        | public; whether bKash is on, and whether it is the sandbox    |
+| POST   | `/payments/bkash`          | public, 10/min; `{orderNo, phone}` must match, as in tracking |
+| GET    | `/payments/bkash/callback` | the browser returning from bKash; redirects to the order page |
+
+`POST /payments/bkash` returns `{redirectUrl}`, or `null` when nothing is due any more. Design: ADR 0012.
+
 ### Chat assistant
 
 | Method | Path                   | Auth / permission                          |

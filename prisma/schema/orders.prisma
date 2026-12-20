@@ -36,6 +36,15 @@ enum Locale {
   en
 }
 
+/// CAPTURED: the gateway took the money but it is not on the order yet (tried again on the next visit).
+enum OnlinePaymentStatus {
+  CREATED
+  CAPTURED
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
 /// How the customer said they will pay at checkout. Not a payment: staff verify it and record a Payment.
 enum PaymentIntent {
   COD
@@ -80,17 +89,18 @@ model Order {
   createdAt       DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
 
-  customer      Customer             @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: Restrict)
-  zone          DeliveryZone?        @relation("ZoneOrders", fields: [zoneId], references: [id], onDelete: SetNull)
-  rider         Rider?               @relation("RiderOrders", fields: [riderId], references: [id], onDelete: SetNull)
-  createdBy     User?                @relation("OrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  eventBooking  EventBooking?        @relation("BookingOrder", fields: [eventBookingId], references: [id], onDelete: SetNull)
-  items         OrderItem[]          @relation("OrderItems")
-  statusHistory OrderStatusHistory[] @relation("OrderStatusHistory")
-  payments      Payment[]            @relation("OrderPayments")
-  riderPayouts  RiderPayout[]        @relation("OrderRiderPayouts")
-  reviews       Review[]             @relation("OrderReviews")
-  notifications Notification[]       @relation("OrderNotifications")
+  customer       Customer             @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: Restrict)
+  zone           DeliveryZone?        @relation("ZoneOrders", fields: [zoneId], references: [id], onDelete: SetNull)
+  rider          Rider?               @relation("RiderOrders", fields: [riderId], references: [id], onDelete: SetNull)
+  createdBy      User?                @relation("OrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  eventBooking   EventBooking?        @relation("BookingOrder", fields: [eventBookingId], references: [id], onDelete: SetNull)
+  items          OrderItem[]          @relation("OrderItems")
+  statusHistory  OrderStatusHistory[] @relation("OrderStatusHistory")
+  payments       Payment[]            @relation("OrderPayments")
+  onlinePayments OnlinePayment[]      @relation("OrderOnlinePayments")
+  riderPayouts   RiderPayout[]        @relation("OrderRiderPayouts")
+  reviews        Review[]             @relation("OrderReviews")
+  notifications  Notification[]       @relation("OrderNotifications")
 
   @@index([customerId])
   @@index([zoneId])
@@ -184,4 +194,21 @@ model Payment {
   @@index([receivedById])
   @@index([refundOfId])
   @@index([receivedAt])
+}
+
+/// One visit to the bKash checkout page. The money counts only as the Payment row written when it completes.
+model OnlinePayment {
+  id               String              @id @default(uuid(7)) @db.Uuid
+  orderId          String              @db.Uuid
+  /// bKash's paymentID.
+  gatewayPaymentId String              @unique
+  amount           Decimal             @db.Decimal(12, 2)
+  status           OnlinePaymentStatus @default(CREATED)
+  trxId            String?
+  createdAt        DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @db.Timestamptz(3)
+
+  order Order @relation("OrderOnlinePayments", fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
 }

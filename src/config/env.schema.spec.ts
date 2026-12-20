@@ -169,4 +169,36 @@ describe('parseEnv', () => {
       /Invalid environment:\n {2}- DATABASE_URL: .+\n {2}- REDIS_URL: /,
     );
   });
+
+  describe('bKash', () => {
+    const bkash = {
+      BKASH_APP_KEY: 'k',
+      BKASH_APP_SECRET: 's',
+      BKASH_USERNAME: 'u',
+      BKASH_PASSWORD: 'p',
+    };
+
+    it('needs all credentials and the website address', () => {
+      expect(problemsOf({ ...DEVELOPMENT, SITE_URL: 'http://localhost:3000', ...bkash })).toEqual(
+        [],
+      );
+      expect(problemsOf({ ...DEVELOPMENT, BKASH_APP_KEY: 'k' })).toEqual([
+        expect.stringMatching(/^BKASH_APP_KEY/),
+        expect.stringMatching(/^SITE_URL/),
+      ]);
+    });
+
+    it('refuses the sandbox in production', () => {
+      const live = {
+        ...REQUIRED,
+        ...bkash,
+        SITE_URL: 'https://example.com',
+        API_PUBLIC_URL: 'https://api.example.com',
+      };
+      expect(problemsOf(live)).toEqual([expect.stringMatching(/^BKASH_BASE_URL/)]);
+      expect(problemsOf({ ...live, BKASH_BASE_URL: 'https://live.example/v1.2.0-beta' })).toEqual(
+        [],
+      );
+    });
+  });
 });

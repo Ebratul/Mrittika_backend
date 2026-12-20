@@ -31,6 +31,8 @@ const trustProxy = z
     return /^\d+$/.test(value) ? Number(value) : value;
   });
 
+export const BKASH_SANDBOX_URL = 'https://tokenized.sandbox.bka.sh/v1.2.0-beta';
+
 const envSchema = z
   .object({
     // Unset means production, so a forgotten variable never switches on development behaviour.
@@ -103,6 +105,20 @@ const envSchema = z
       .transform((value) => value.replace(/\/+$/, ''))
       .optional(),
     MEDIA_LOCAL_DIR: z.string().min(1).default('.data/media'),
+    // This API as browsers reach it; bKash sends the customer back to it. Development falls back to localhost.
+    API_PUBLIC_URL: z
+      .url({ protocol: /^https?$/ })
+      .transform((value) => value.replace(/\/+$/, ''))
+      .optional(),
+    // bKash tokenized checkout (ADR 0012). All four credentials or none; the default address is bKash's sandbox.
+    BKASH_BASE_URL: z
+      .url({ protocol: /^https?$/ })
+      .transform((value) => value.replace(/\/+$/, ''))
+      .default(BKASH_SANDBOX_URL),
+    BKASH_APP_KEY: z.string().min(1).optional(),
+    BKASH_APP_SECRET: z.string().min(1).optional(),
+    BKASH_USERNAME: z.string().min(1).optional(),
+    BKASH_PASSWORD: z.string().min(1).optional(),
     // The chat assistant (Mrittika_rag_agent, ADR 0011). Without a URL the website shows no chat.
     CHATBOT_AGENT_URL: z
       .url({ protocol: /^https?$/ })
@@ -120,6 +136,31 @@ const envSchema = z
     REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
   })
   .superRefine((env, context) => {
+    const bkash = [
+      env.BKASH_APP_KEY,
+      env.BKASH_APP_SECRET,
+      env.BKASH_USERNAME,
+      env.BKASH_PASSWORD,
+    ].filter(Boolean).length;
+    const bkashProblems: [string, string, boolean][] = [
+      ['BKASH_APP_KEY', 'set all four BKASH_ credentials or none', bkash > 0 && bkash < 4],
+      ['SITE_URL', 'is required with bKash payments', bkash > 0 && !env.SITE_URL],
+      [
+        'API_PUBLIC_URL',
+        'must be an https URL for bKash payments when NODE_ENV=production',
+        bkash > 0 &&
+          env.NODE_ENV === 'production' &&
+          env.API_PUBLIC_URL?.startsWith('https://') !== true,
+      ],
+      [
+        // Sandbox money is not money: an order would be marked paid for nothing.
+        'BKASH_BASE_URL',
+        'must not be the sandbox when NODE_ENV=production',
+        bkash > 0 && env.NODE_ENV === 'production' && env.BKASH_BASE_URL.includes('sandbox'),
+      ],
+    ];
+    for (const [key, message, wrong] of bkashProblems)
+      if (wrong) context.addIssue({ code: 'custom', path: [key], message });
     if (env.CHATBOT_AGENT_URL && !env.CHATBOT_AGENT_TOKEN) {
       context.addIssue({
         code: 'custom',

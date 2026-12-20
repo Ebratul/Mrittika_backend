@@ -67,6 +67,7 @@ describe('migrations', () => {
       'order_locale',
       'customer_wishlist',
       'phase15_indexes',
+      'online_payments',
     ]);
     expect(migrations.every((m) => m.finished)).toBe(true);
   });

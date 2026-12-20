@@ -49,6 +49,12 @@ import { TrackingService } from './tracking.service.js';
     KitchenService,
     TrackingService,
   ],
-  exports: [OrderFactory, OrderLifecycleService, PublicLimitsService],
+  exports: [
+    OrderFactory,
+    OrderLifecycleService,
+    PaymentsService,
+    PublicLimitsService,
+    TrackingService,
+  ],
 })
 export class OrdersModule {}

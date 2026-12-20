@@ -28,6 +28,7 @@ export default defineConfig({
           'src/modules/chatbot/**',
           'src/modules/delivery/**',
           'src/modules/orders/**',
+          'src/modules/payments/**',
           'src/modules/bookings/**',
           'src/modules/inventory/**',
           'src/modules/purchases/**',

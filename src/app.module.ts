@@ -31,6 +31,7 @@ import { JobsModule } from './modules/jobs/job.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { MenusModule } from './modules/menus/menu.module.js';
 import { OrdersModule } from './modules/orders/order.module.js';
+import { OnlinePaymentsModule } from './modules/payments/payment.module.js';
 import { PurchasesModule } from './modules/purchases/purchase.module.js';
 import { ReportsModule } from './modules/reports/report.module.js';
 import { UsersModule } from './modules/users/user.module.js';
@@ -66,6 +67,7 @@ import { RedisThrottlerStorage } from './redis/redis-throttler.storage.js';
     ChatbotModule,
     DeliveryModule,
     OrdersModule,
+    OnlinePaymentsModule,
     BookingsModule,
     InventoryModule,
     PurchasesModule,

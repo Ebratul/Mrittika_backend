@@ -138,5 +138,6 @@ export interface NewPayment {
   trxId: string | null;
   receivedAt: Date;
   note: string | null;
-  receivedById: string;
+  /** null: taken by the online gateway, not by a staff member. */
+  receivedById: string | null;
 }

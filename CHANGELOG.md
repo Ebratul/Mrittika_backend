@@ -33,6 +33,8 @@ Versions follow [Semantic Versioning](https://semver.org/); v1.0.0 is tagged at 
 
 ### Added
 
+- bKash online payment: `GET /payments/methods`, `POST /payments/bkash` and its callback, the `OnlinePayment` model
+  (migration `online_payments`) and the env variables `BKASH_*` and `API_PUBLIC_URL` (ADR 0012).
 - Chat assistant: `GET` and `POST /chat`, admin settings with sealed API keys (`GET`, `PUT /admin/chatbot`,
   `POST /admin/chatbot/check`) and the env variables `CHATBOT_AGENT_URL`, `CHATBOT_AGENT_TOKEN` and
   `SETTINGS_ENCRYPTION_KEY` (ADR 0011).
