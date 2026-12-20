@@ -25,6 +25,7 @@ export default defineConfig({
           'src/modules/catalog/**',
           'src/modules/menus/**',
           'src/modules/content/**',
+          'src/modules/chatbot/**',
           'src/modules/delivery/**',
           'src/modules/orders/**',
           'src/modules/bookings/**',
