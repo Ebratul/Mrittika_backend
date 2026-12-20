@@ -5,10 +5,10 @@ import { Clock } from '../../common/time/clock.js';
 import { dhakaDate, dhakaDayRange } from '../../common/time/dhaka.js';
 import { OrderStatus } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import type { KitchenOrderDto } from './order.interface.js';
 import { KITCHEN_INCLUDE, type KitchenRow, toKitchen } from './order.mappers.js';
 import { OrderLifecycleService } from './order-lifecycle.service.js';
 import { orderNotFound } from './order-totals.js';
-import type { KitchenOrderDto } from './orders.schemas.js';
 
 const TO_COOK = [OrderStatus.CONFIRMED, OrderStatus.PREPARING];
 

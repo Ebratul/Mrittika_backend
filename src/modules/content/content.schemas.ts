@@ -31,7 +31,6 @@ export const heroSlideSchema = z.object({
   sortOrder: z.int(),
   isActive: z.boolean(),
 });
-export type HeroSlideDto = z.infer<typeof heroSlideSchema>;
 
 const ctaHref = z
   .string()
@@ -55,8 +54,6 @@ export const heroUpdateSchema = z
   .partial()
   .strict()
   .refine((body) => Object.keys(body).length > 0, 'at least one field is required');
-export type HeroCreate = z.infer<typeof heroCreateSchema>;
-export type HeroUpdate = z.infer<typeof heroUpdateSchema>;
 
 // ─── Gallery ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -84,9 +81,6 @@ export const galleryAlbumSchema = z.object({
 export const galleryAlbumDetailSchema = galleryAlbumSchema.extend({
   images: z.array(galleryImageSchema),
 });
-export type GalleryAlbumDto = z.infer<typeof galleryAlbumSchema>;
-export type GalleryAlbumDetail = z.infer<typeof galleryAlbumDetailSchema>;
-export type GalleryImageDto = z.infer<typeof galleryImageSchema>;
 
 const albumFields = {
   titleBn: textBn(120),
@@ -102,8 +96,6 @@ export const albumUpdateSchema = z
   .partial()
   .strict()
   .refine((body) => Object.keys(body).length > 0, 'at least one field is required');
-export type AlbumCreate = z.infer<typeof albumCreateSchema>;
-export type AlbumUpdate = z.infer<typeof albumUpdateSchema>;
 export const galleryImageCreateSchema = z
   .object({ captionBn: optionalText(200), captionEn: optionalText(200) })
   .strict();
@@ -123,7 +115,6 @@ export const pageSchema = z.object({
   body: z.string().meta({ description: 'Markdown' }),
   updatedAt: z.iso.datetime(),
 });
-export type PageDto = z.infer<typeof pageSchema>;
 export const pageWriteSchema = z
   .object({
     titleBn: textBn(160),
@@ -132,7 +123,6 @@ export const pageWriteSchema = z
     bodyEn: optionalText(50_000),
   })
   .strict();
-export type PageWrite = z.infer<typeof pageWriteSchema>;
 
 // ─── Reviews ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -154,8 +144,6 @@ export const reviewPageSchema = z.object({
   meta: z.object({ page: z.int(), pageSize: z.int(), total: z.int(), totalPages: z.int() }),
   summary: reviewSummarySchema,
 });
-export type ReviewDto = z.infer<typeof reviewSchema>;
-export type ReviewPage = z.infer<typeof reviewPageSchema>;
 
 export const reviewSubmitSchema = z
   .object({
@@ -170,7 +158,6 @@ export const reviewSubmitSchema = z
       .meta({ description: 'Leave empty. Hidden field that only bots fill in' }),
   })
   .strict();
-export type ReviewSubmit = z.infer<typeof reviewSubmitSchema>;
 export const reviewSubmittedSchema = z.object({
   message: z.string().meta({ example: 'Thank you. Your review will appear after approval.' }),
 });
@@ -184,7 +171,6 @@ export const adminReviewSchema = reviewSchema.extend({
   approvedAt: z.iso.datetime().nullable(),
   orderId: z.uuid().nullable(),
 });
-export type AdminReviewDto = z.infer<typeof adminReviewSchema>;
 
 // ─── Business profile ────────────────────────────────────────────────────────────────────────────
 
@@ -215,7 +201,6 @@ export const businessProfileWriteSchema = z
       .strict(),
   })
   .strict();
-export type BusinessProfileWrite = z.infer<typeof businessProfileWriteSchema>;
 
 export const businessProfileSchema = businessProfileWriteSchema.extend({
   name: z.string(),
@@ -223,4 +208,3 @@ export const businessProfileSchema = businessProfileWriteSchema.extend({
   address: z.string(),
   updatedAt: z.iso.datetime(),
 });
-export type BusinessProfileDto = z.infer<typeof businessProfileSchema>;

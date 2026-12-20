@@ -5,8 +5,8 @@ import { ErrorCode } from '../../common/errors/error-code.js';
 import type { Locale } from '../../common/i18n/locale.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import type { ProductCard } from '../catalog/catalog.interface.js';
 import { CARD_INCLUDE, LIVE_CATEGORY, toCard, type UrlsFor } from '../catalog/catalog.mappers.js';
-import type { ProductCard } from '../catalog/catalog.schemas.js';
 import { MediaService } from '../media/media.service.js';
 
 // The same products the public catalogue shows; a product hidden later drops out of the list but keeps its row,

@@ -39,7 +39,18 @@ src/
 └── generated/prisma/       Prisma client, generated on install (gitignored)
 ```
 
-Domain modules from Phase 4 on live in `src/modules/<domain>/`, with a controller, service, Zod schemas and specs.
+Domain modules from Phase 4 on live in `src/modules/<domain>/`, and their files carry the singular domain name:
+
+| File                 | Holds                                                           |
+| -------------------- | --------------------------------------------------------------- |
+| `user.module.ts`     | Wiring: imports, controllers, providers                         |
+| `user.controller.ts` | Routes (Nest has no separate router file); thin, calls services |
+| `user.service.ts`    | Business logic and database access                              |
+| `user.interface.ts`  | Exported types and interfaces of the module                     |
+| `user.schemas.ts`    | Zod schemas the types are inferred from                         |
+
+A module with several areas adds files such as `admin-orders.controller.ts` or `payments.service.ts`. Types that depend
+on a constant private to a file stay beside that constant.
 `PrismaService`, `RedisService` and `AppConfig` are global and injected where needed.
 
 ## Request lifecycle

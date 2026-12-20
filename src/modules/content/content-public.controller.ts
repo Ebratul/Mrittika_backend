@@ -25,22 +25,25 @@ import { PublicCache } from '../../common/cache/public-cache.js';
 import { Public } from '../../common/decorators/public.decorator.js';
 import { slugParamSchema } from '../../common/dto/fields.js';
 import { ApiErrors } from '../auth/api-docs.js';
-import { type LocaleQuery, localeQuerySchema } from '../catalog/catalog.schemas.js';
+import type { LocaleQuery } from '../catalog/catalog.interface.js';
+import { localeQuerySchema } from '../catalog/catalog.schemas.js';
+import type {
+  BusinessProfileDto,
+  GalleryAlbumDetail,
+  GalleryAlbumDto,
+  HeroSlideDto,
+  PageDto,
+  ReviewPage,
+  ReviewSubmit,
+} from './content.interface.js';
 import {
-  type BusinessProfileDto,
   businessProfileSchema,
-  type GalleryAlbumDetail,
   galleryAlbumDetailSchema,
-  type GalleryAlbumDto,
   galleryAlbumSchema,
-  type HeroSlideDto,
   heroSlideSchema,
-  type PageDto,
   pageSchema,
   reviewListQuerySchema,
-  type ReviewPage,
   reviewPageSchema,
-  type ReviewSubmit,
   reviewSubmitSchema,
   reviewSubmittedSchema,
 } from './content.schemas.js';

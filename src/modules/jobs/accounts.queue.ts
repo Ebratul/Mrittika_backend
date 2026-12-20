@@ -12,7 +12,7 @@ import { dateColumn, dayOf, dhakaDate } from '../../common/time/dhaka.js';
 import { AppConfig } from '../../config/app-config.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AuditAction, AuditEntity } from '../audit/audit-actions.js';
-import { ExpensesService } from '../expenses/expenses.service.js';
+import { ExpensesService } from '../expenses/expense.service.js';
 import { InventoryService } from '../inventory/inventory.service.js';
 
 const ACCOUNTS_QUEUE = 'accounts';

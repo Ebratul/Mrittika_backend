@@ -31,8 +31,6 @@ export const itemUpdateSchema = z
   .partial()
   .strict()
   .refine((body) => Object.keys(body).length > 0, 'at least one field is required');
-export type ItemCreate = z.infer<typeof itemCreateSchema>;
-export type ItemUpdate = z.infer<typeof itemUpdateSchema>;
 
 export const itemListQuerySchema = z.object({
   category: z.enum(PurchaseCategory).optional(),
@@ -50,7 +48,6 @@ export const itemSchema = z.object({
   category: z.enum(PurchaseCategory),
   isActive: z.boolean(),
 });
-export type ItemDto = z.infer<typeof itemSchema>;
 
 export const MANUAL_MOVEMENT_TYPES = [
   StockMovementType.OPENING,
@@ -81,7 +78,6 @@ export const movementCreateSchema = z
     message: 'an adjustment needs a reason',
     path: ['note'],
   });
-export type MovementCreate = z.infer<typeof movementCreateSchema>;
 
 export const movementListQuerySchema = z.object({
   date: daySchema.optional(),
@@ -101,7 +97,6 @@ export const movementSchema = z.object({
   createdBy: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   createdAt: z.iso.datetime(),
 });
-export type MovementDto = z.infer<typeof movementSchema>;
 
 export const statementQuerySchema = z.object({
   date: daySchema.optional().meta({ description: 'Dhaka business day; today when left out' }),
@@ -131,7 +126,6 @@ export const statementRowSchema = z.object({
   reorderLevel: z.string().nullable(),
   lowStock: z.boolean(),
 });
-export type StatementRow = z.infer<typeof statementRowSchema>;
 
 export const statementSchema = z.object({
   date: z.iso.date(),
@@ -143,4 +137,3 @@ export const statementSchema = z.object({
     closingValue: value,
   }),
 });
-export type StatementDto = z.infer<typeof statementSchema>;

@@ -7,14 +7,16 @@ import { CsrfProtected } from '../../common/auth/decorators.js';
 import { Audience } from '../../common/auth/principal.js';
 import { Public } from '../../common/decorators/public.decorator.js';
 import { ApiCsrf, ApiErrors } from './api-docs.js';
+import type {
+  CustomerLoginResponse,
+  OtpRequestBody,
+  OtpRequested,
+  OtpVerifyBody,
+} from './auth.interface.js';
 import {
-  type CustomerLoginResponse,
   customerLoginResponseSchema,
-  type OtpRequestBody,
-  type OtpRequested,
   otpRequestedSchema,
   otpRequestSchema,
-  type OtpVerifyBody,
   otpVerifySchema,
 } from './auth.schemas.js';
 import { clientMeta } from './client-meta.js';

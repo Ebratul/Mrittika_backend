@@ -2,9 +2,10 @@ import { Global, Module } from '@nestjs/common';
 
 import { AppConfig } from '../../config/app-config.js';
 import { LocalStorageProvider } from './local-storage.provider.js';
+import type { StorageProvider } from './media.interface.js';
 import { MediaService } from './media.service.js';
 import { S3StorageProvider } from './s3-storage.provider.js';
-import { STORAGE_PROVIDER, type StorageProvider } from './storage.provider.js';
+import { STORAGE_PROVIDER } from './storage.provider.js';
 
 /** Development answers 503 on upload instead, so the API runs without MinIO; production refuses to start. */
 export function createStorage(config: AppConfig): StorageProvider {

@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 
-/** Sends one plain-text email. A real SMTP or API provider implements this once one is chosen (D5). */
-export interface EmailProvider {
-  send(to: string, subject: string, text: string): Promise<void>;
-}
+import type { EmailProvider } from './notification.interface.js';
 
 export const EMAIL_PROVIDER = Symbol('EMAIL_PROVIDER');
 

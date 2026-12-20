@@ -8,16 +8,18 @@ import { Public } from '../../common/decorators/public.decorator.js';
 import { slugParamSchema } from '../../common/dto/fields.js';
 import type { Paginated } from '../../common/dto/paginated.js';
 import { ApiErrors } from '../auth/api-docs.js';
+import type {
+  CategoryNode,
+  LocaleQuery,
+  ProductCard,
+  ProductDetail,
+  ProductListQuery,
+} from './catalog.interface.js';
 import {
-  type CategoryNode,
   categoryTreeSchema,
-  type LocaleQuery,
   localeQuerySchema,
-  type ProductCard,
   productCardSchema,
-  type ProductDetail,
   productDetailSchema,
-  type ProductListQuery,
   productListQuerySchema,
 } from './catalog.schemas.js';
 import { CatalogPublicService } from './catalog-public.service.js';

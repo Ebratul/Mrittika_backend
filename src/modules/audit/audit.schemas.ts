@@ -13,8 +13,6 @@ export const auditQuerySchema = paginationQuerySchema
   })
   .strict();
 
-export type AuditQuery = z.infer<typeof auditQuerySchema>;
-
 export const auditEntrySchema = z.object({
   id: z.uuid(),
   actor: z.object({ id: z.uuid(), name: z.string(), email: z.string() }).nullable(),
@@ -27,5 +25,3 @@ export const auditEntrySchema = z.object({
   userAgent: z.string().nullable(),
   createdAt: z.iso.datetime(),
 });
-
-export type AuditEntryDto = z.infer<typeof auditEntrySchema>;

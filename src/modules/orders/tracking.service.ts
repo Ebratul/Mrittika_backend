@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { Paginated } from '../../common/dto/paginated.js';
 import type { Locale } from '../../common/i18n/locale.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import type { CustomerOrderSummary, TrackingDto } from './order.interface.js';
 import {
   DETAIL_INCLUDE,
   type DetailRow,
@@ -12,7 +13,6 @@ import {
   TRACKING_INCLUDE,
 } from './order.mappers.js';
 import { orderNotFound } from './order-totals.js';
-import type { CustomerOrderSummary, TrackingDto } from './orders.schemas.js';
 import { PublicLimitsService } from './public-limits.service.js';
 
 /** Public tracking and a customer's own orders. Nothing here is reachable by order number alone. */

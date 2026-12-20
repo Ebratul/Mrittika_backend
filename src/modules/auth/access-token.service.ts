@@ -11,6 +11,7 @@ import { Clock } from '../../common/time/clock.js';
 import { durationToMs } from '../../common/time/duration.js';
 import { AppConfig } from '../../config/app-config.js';
 import { UserRole } from '../../generated/prisma/client.js';
+import type { IssuedAccessToken } from './auth.interface.js';
 
 const ISSUER = 'mrittika-api';
 
@@ -23,12 +24,6 @@ const claimsSchema = z.object({
 });
 
 export type AccessClaims = z.infer<typeof claimsSchema>;
-
-export interface IssuedAccessToken {
-  accessToken: string;
-  /** Seconds. */
-  expiresIn: number;
-}
 
 function invalidToken(): AppError {
   return new AppError(ErrorCode.TOKEN_INVALID, 'Invalid or expired token', HttpStatus.UNAUTHORIZED);

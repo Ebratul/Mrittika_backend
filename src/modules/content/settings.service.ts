@@ -9,7 +9,7 @@ import { type BusinessProfile, Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditContext } from '../audit/audit-context.js';
 import { findBusinessProfile } from './business-profile.query.js';
-import type { BusinessProfileDto, BusinessProfileWrite } from './content.schemas.js';
+import type { BusinessProfileDto, BusinessProfileWrite } from './content.interface.js';
 import {
   parseSetting,
   PUBLIC_SETTING_KEYS,

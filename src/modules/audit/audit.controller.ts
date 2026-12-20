@@ -11,12 +11,8 @@ import { Permissions } from '../../common/auth/decorators.js';
 import { Permission } from '../../common/auth/permissions.js';
 import { ApiPaginated } from '../../common/decorators/api-paginated.decorator.js';
 import type { Paginated } from '../../common/dto/paginated.js';
-import {
-  type AuditEntryDto,
-  auditEntrySchema,
-  type AuditQuery,
-  auditQuerySchema,
-} from './audit.schemas.js';
+import type { AuditEntryDto, AuditQuery } from './audit.interface.js';
+import { auditEntrySchema, auditQuerySchema } from './audit.schemas.js';
 import { AuditQueryService } from './audit-query.service.js';
 
 const ERROR = { schema: { $ref: '#/components/schemas/ErrorResponse' } };

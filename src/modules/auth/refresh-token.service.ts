@@ -11,20 +11,11 @@ import { type Prisma, RefreshSubject } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AuditAction, AuditEntity } from '../audit/audit-actions.js';
+import type { ClientMeta, IssuedRefreshToken } from './auth.interface.js';
 
 export type SessionSubject =
   | { type: typeof RefreshSubject.USER; userId: string }
   | { type: typeof RefreshSubject.CUSTOMER; customerId: string };
-
-export interface ClientMeta {
-  ip: string | null;
-  userAgent: string | null;
-}
-
-export interface IssuedRefreshToken {
-  token: string;
-  expiresAt: Date;
-}
 
 /**
  * Two tabs often refresh at the same moment and present the same token. Successors are derived from the

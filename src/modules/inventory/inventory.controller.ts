@@ -27,22 +27,24 @@ import { idParamSchema } from '../../common/dto/fields.js';
 import { AuditAction, AuditEntity } from '../audit/audit-actions.js';
 import { Audited } from '../audit/audited.decorator.js';
 import { ApiErrors } from '../auth/api-docs.js';
+import type {
+  ItemCreate,
+  ItemDto,
+  ItemUpdate,
+  MovementCreate,
+  MovementDto,
+  StatementDto,
+  StatementRow,
+} from './inventory.interface.js';
 import {
-  type ItemCreate,
   itemCreateSchema,
-  type ItemDto,
   itemListQuerySchema,
   itemSchema,
-  type ItemUpdate,
   itemUpdateSchema,
-  type MovementCreate,
   movementCreateSchema,
-  type MovementDto,
   movementListQuerySchema,
   movementSchema,
-  type StatementDto,
   statementQuerySchema,
-  type StatementRow,
   statementRowSchema,
   statementSchema,
 } from './inventory.schemas.js';

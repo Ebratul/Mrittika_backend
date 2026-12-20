@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { stubLogger } from '../../../test/support/unit.js';
 import { detectImageFormat } from './image-format.js';
+import type { StorageProvider } from './media.interface.js';
 import { MAX_PARALLEL_DECODES, MAX_WAITING_DECODES, MediaService } from './media.service.js';
-import type { StorageProvider } from './storage.provider.js';
 
 class MemoryStorage implements StorageProvider {
   readonly driver = 'local' as const;

@@ -3,7 +3,8 @@ import { HttpStatus } from '@nestjs/common';
 import { Permission, roleHas } from '../../common/auth/permissions.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
-import { OrderStatus, type UserRole } from '../../generated/prisma/client.js';
+import { OrderStatus } from '../../generated/prisma/client.js';
+import type { TransitionActor } from './order.interface.js';
 
 const S = OrderStatus;
 
@@ -19,12 +20,6 @@ const NEXT: Readonly<Record<OrderStatus, readonly OrderStatus[]>> = {
 
 export function isLegal(from: OrderStatus, to: OrderStatus): boolean {
   return NEXT[from].includes(to);
-}
-
-export interface TransitionActor {
-  role: UserRole;
-  /** The Rider row linked to a RIDER account; null for everyone else. */
-  riderId: string | null;
 }
 
 /**

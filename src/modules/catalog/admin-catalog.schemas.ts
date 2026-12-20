@@ -17,7 +17,6 @@ export const adminCategorySchema = z.object({
   isActive: z.boolean(),
   productCount: z.int(),
 });
-export type AdminCategory = z.infer<typeof adminCategorySchema>;
 
 export const adminImageSchema = imageVariantsSchema.extend({
   id: z.uuid(),
@@ -59,4 +58,3 @@ export const adminProductSchema = z.object({
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
-export type AdminProduct = z.infer<typeof adminProductSchema>;

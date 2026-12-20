@@ -1,8 +1,9 @@
 import { Module } from '@nestjs/common';
 
 import { AppConfig } from '../../../config/app-config.js';
+import type { SmsProvider } from '../auth.interface.js';
 import { ConsoleSmsProvider } from './console-sms.provider.js';
-import { SMS_PROVIDER, type SmsProvider } from './sms.provider.js';
+import { SMS_PROVIDER } from './sms.provider.js';
 
 @Module({
   providers: [

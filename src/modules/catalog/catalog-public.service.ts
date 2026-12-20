@@ -7,6 +7,12 @@ import { type Locale, pick, pickOptional } from '../../common/i18n/locale.js';
 import { Prisma, StockStatus } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { MediaService } from '../media/media.service.js';
+import type {
+  CategoryNode,
+  ProductCard,
+  ProductDetail,
+  ProductListQuery,
+} from './catalog.interface.js';
 import {
   CARD_INCLUDE,
   type CardRow,
@@ -16,12 +22,6 @@ import {
   toVariant,
   type UrlsFor,
 } from './catalog.mappers.js';
-import type {
-  CategoryNode,
-  ProductCard,
-  ProductDetail,
-  ProductListQuery,
-} from './catalog.schemas.js';
 
 const SEARCH_LIMIT = 200;
 const RELATED_COUNT = 4;

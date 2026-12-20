@@ -3,13 +3,13 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { Clock } from '../../common/time/clock.js';
-import { OrderStatus, PaymentMethod, Prisma } from '../../generated/prisma/client.js';
+import { OrderStatus, Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditContext } from '../audit/audit-context.js';
+import type { NewPayment, PaymentCreate, PaymentDto, RefundBody } from './order.interface.js';
 import { toPayment } from './order.mappers.js';
 import { orderTotal, paymentSummary, refundable } from './order-money.js';
 import { lockOrder, orderNotFound, refreshTotals } from './order-totals.js';
-import type { PaymentCreate, PaymentDto, RefundBody } from './orders.schemas.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -26,16 +26,6 @@ function exceedsDue(due: Prisma.Decimal): AppError {
 
 function trxTaken(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
-}
-
-export interface NewPayment {
-  method: PaymentMethod;
-  amount: string;
-  isAdvance: boolean;
-  trxId: string | null;
-  receivedAt: Date;
-  note: string | null;
-  receivedById: string;
 }
 
 @Injectable()

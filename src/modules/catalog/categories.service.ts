@@ -9,8 +9,7 @@ import { slugify, slugSource, uniqueSlug } from '../../common/slug/slug.js';
 import type { Category } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditContext } from '../audit/audit-context.js';
-import type { AdminCategory } from './admin-catalog.schemas.js';
-import type { CategoryUpdate, CategoryWrite } from './catalog.schemas.js';
+import type { AdminCategory, CategoryUpdate, CategoryWrite } from './catalog.interface.js';
 
 function notFound(): AppError {
   return new AppError(ErrorCode.NOT_FOUND, 'Category not found', HttpStatus.NOT_FOUND);

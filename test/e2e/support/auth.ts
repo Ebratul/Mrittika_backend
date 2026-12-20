@@ -5,8 +5,9 @@ import request, { type Response, type Test } from 'supertest';
 
 import { Clock } from '../../../src/common/time/clock.js';
 import { type User, UserRole } from '../../../src/generated/prisma/client.js';
+import type { SmsProvider } from '../../../src/modules/auth/auth.interface.js';
 import { PasswordService } from '../../../src/modules/auth/password.service.js';
-import { SMS_PROVIDER, type SmsProvider } from '../../../src/modules/auth/sms/sms.provider.js';
+import { SMS_PROVIDER } from '../../../src/modules/auth/sms/sms.provider.js';
 import { PrismaService } from '../../../src/prisma/prisma.service.js';
 import { RedisService } from '../../../src/redis/redis.service.js';
 import { createTestApp, resetRedis, type TestAppOptions } from '../app.js';

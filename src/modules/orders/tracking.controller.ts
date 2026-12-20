@@ -13,17 +13,16 @@ import {
   paginationQuerySchema,
 } from '../../common/dto/pagination-query.dto.js';
 import { ApiErrors } from '../auth/api-docs.js';
-import { type LocaleQuery, localeQuerySchema } from '../catalog/catalog.schemas.js';
-import { DocumentsService } from '../documents/documents.service.js';
+import type { LocaleQuery } from '../catalog/catalog.interface.js';
+import { localeQuerySchema } from '../catalog/catalog.schemas.js';
+import { DocumentsService } from '../documents/document.service.js';
+import type { CustomerOrderSummary, TrackingDto, TrackQuery } from './order.interface.js';
 import {
-  type CustomerOrderSummary,
   customerOrderSummarySchema,
   orderNoParamSchema,
-  type TrackingDto,
   trackingSchema,
-  type TrackQuery,
   trackQuerySchema,
-} from './orders.schemas.js';
+} from './order.schemas.js';
 import { pdfFile } from './pdf-response.js';
 import { TrackingService } from './tracking.service.js';
 

@@ -8,7 +8,8 @@ import {
 } from '@aws-sdk/client-s3';
 
 import { type AppConfig } from '../../config/app-config.js';
-import { IMMUTABLE_CACHE, type StorageProvider } from './storage.provider.js';
+import type { StorageProvider } from './media.interface.js';
+import { IMMUTABLE_CACHE } from './storage.provider.js';
 
 /** MinIO (path-style, bucket created and opened on startup) and AWS S3 / R2 (bucket managed outside). */
 export class S3StorageProvider implements StorageProvider {

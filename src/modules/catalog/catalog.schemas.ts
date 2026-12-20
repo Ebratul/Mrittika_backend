@@ -23,7 +23,6 @@ export const PRODUCT_SORTS = ['default', 'price_asc', 'price_desc', 'newest', 'p
 // ─── Public queries ──────────────────────────────────────────────────────────────────────────────
 
 export const localeQuerySchema = z.object({ locale: localeSchema }).strict();
-export type LocaleQuery = z.infer<typeof localeQuerySchema>;
 
 export const productListQuerySchema = publicPageSchema
   .extend({
@@ -46,7 +45,6 @@ export const productListQuerySchema = publicPageSchema
     sort: z.enum(PRODUCT_SORTS).default('default'),
   })
   .strict();
-export type ProductListQuery = z.infer<typeof productListQuerySchema>;
 
 // ─── Public responses ────────────────────────────────────────────────────────────────────────────
 
@@ -85,7 +83,6 @@ export const productCardSchema = z.object({
   variants: z.array(variantSchema),
   category: categoryRefSchema,
 });
-export type ProductCard = z.infer<typeof productCardSchema>;
 
 export const productDetailSchema = productCardSchema.extend({
   descriptionBn: z.string().nullable(),
@@ -104,20 +101,6 @@ export const productDetailSchema = productCardSchema.extend({
   ),
   related: z.array(productCardSchema),
 });
-export type ProductDetail = z.infer<typeof productDetailSchema>;
-
-export interface CategoryNode {
-  id: string;
-  slug: string;
-  type: CategoryType;
-  nameBn: string;
-  nameEn: string | null;
-  name: string;
-  iconUrl: string | null;
-  imageUrl: string | null;
-  productCount: number;
-  children: CategoryNode[];
-}
 
 const categoryNodeBase = z.object({
   id: z.uuid(),
@@ -152,8 +135,6 @@ export const categoryWriteSchema = z
   })
   .strict();
 export const categoryUpdateSchema = categoryWriteSchema.partial().strict();
-export type CategoryWrite = z.infer<typeof categoryWriteSchema>;
-export type CategoryUpdate = z.infer<typeof categoryUpdateSchema>;
 
 export const categoryReorderSchema = z
   .object({ parentId: z.uuid().nullable(), ids: z.array(z.uuid()).min(1).max(200) })
@@ -212,8 +193,6 @@ export const productUpdateSchema = z
   .partial()
   .strict()
   .refine((body) => Object.keys(body).length > 0, 'at least one field is required');
-export type ProductCreate = z.infer<typeof productCreateSchema>;
-export type ProductUpdate = z.infer<typeof productUpdateSchema>;
 
 export const adminProductListQuerySchema = paginationQuerySchema
   .extend({
@@ -224,7 +203,6 @@ export const adminProductListQuerySchema = paginationQuerySchema
     stockStatus: z.enum(StockStatus).optional(),
   })
   .strict();
-export type AdminProductListQuery = z.infer<typeof adminProductListQuerySchema>;
 
 export const stockStatusSchema = z.object({ stockStatus: z.enum(StockStatus) }).strict();
 
@@ -257,7 +235,6 @@ export const bulkPriceSchema = z
       path: ['value'],
     },
   );
-export type BulkPriceBody = z.infer<typeof bulkPriceSchema>;
 
 export const bulkPriceRowSchema = z.object({
   productId: z.uuid(),
@@ -267,7 +244,6 @@ export const bulkPriceRowSchema = z.object({
   oldPrice: z.string(),
   newPrice: z.string(),
 });
-export type BulkPriceRow = z.infer<typeof bulkPriceRowSchema>;
 
 export const imageUploadFieldsSchema = z.object({ alt: optionalText(200) }).strict();
 export const imageUpdateSchema = z.object({ alt: optionalText(200) }).strict();

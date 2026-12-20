@@ -2,19 +2,8 @@ import { Injectable } from '@nestjs/common';
 
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import type { AuditAction, AuditEntity } from './audit-actions.js';
+import type { AuditEntry } from './audit.interface.js';
 import { redactForAudit } from './redact.js';
-
-export interface AuditEntry {
-  actorId: string | null;
-  action: AuditAction;
-  entity: AuditEntity;
-  entityId: string;
-  before?: unknown;
-  after?: unknown;
-  ip?: string | null;
-  userAgent?: string | null;
-}
 
 function json(value: unknown): Prisma.InputJsonValue | typeof Prisma.JsonNull | undefined {
   const safe = redactForAudit(value);

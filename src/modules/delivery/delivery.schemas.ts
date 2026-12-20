@@ -15,7 +15,6 @@ export const zoneSchema = z.object({
   isActive: z.boolean(),
   sortOrder: z.int(),
 });
-export type ZoneDto = z.infer<typeof zoneSchema>;
 
 const zoneFields = {
   nameBn: textBn(80),
@@ -29,8 +28,6 @@ export const zoneUpdateSchema = z
   .partial()
   .strict()
   .refine((body) => Object.keys(body).length > 0, 'at least one field is required');
-export type ZoneCreate = z.infer<typeof zoneCreateSchema>;
-export type ZoneUpdate = z.infer<typeof zoneUpdateSchema>;
 
 export const riderSchema = z.object({
   id: z.uuid(),
@@ -40,7 +37,6 @@ export const riderSchema = z.object({
   notes: z.string().nullable(),
   hasAccount: z.boolean(),
 });
-export type RiderDto = z.infer<typeof riderSchema>;
 
 const riderFields = {
   name: z.string().trim().min(2).max(60),
@@ -54,5 +50,3 @@ export const riderUpdateSchema = z
   .partial()
   .strict()
   .refine((body) => Object.keys(body).length > 0, 'at least one field is required');
-export type RiderCreate = z.infer<typeof riderCreateSchema>;
-export type RiderUpdate = z.infer<typeof riderUpdateSchema>;

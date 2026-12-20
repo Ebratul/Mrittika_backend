@@ -33,36 +33,38 @@ import { OrderStatus } from '../../generated/prisma/client.js';
 import { AuditAction, AuditEntity } from '../audit/audit-actions.js';
 import { Audited } from '../audit/audited.decorator.js';
 import { ApiErrors } from '../auth/api-docs.js';
-import { DocumentsService } from '../documents/documents.service.js';
-import { OrderLifecycleService } from './order-lifecycle.service.js';
+import { DocumentsService } from '../documents/document.service.js';
+import type {
+  AdminOrderCreate,
+  AdminOrderDto,
+  AdminOrderExportQuery,
+  AdminOrderListItem,
+  AdminOrderListQuery,
+  ChargesBody,
+  PaymentCreate,
+  PaymentDto,
+  RefundBody,
+  StatusChangeBody,
+  StatusCounts,
+} from './order.interface.js';
 import {
-  type AdminOrderCreate,
   adminOrderCreateSchema,
-  type AdminOrderDto,
-  type AdminOrderExportQuery,
   adminOrderExportQuerySchema,
-  type AdminOrderListItem,
   adminOrderListItemSchema,
-  type AdminOrderListQuery,
   adminOrderListQuerySchema,
   adminOrderSchema,
   cancelSchema,
-  type ChargesBody,
   chargesSchema,
   itemsUpdateSchema,
-  type PaymentCreate,
   paymentCreateSchema,
-  type PaymentDto,
   paymentSchema,
-  type RefundBody,
   refundSchema,
   riderAssignSchema,
-  type StatusChangeBody,
   statusChangeSchema,
-  type StatusCounts,
   statusCountsSchema,
-} from './orders.schemas.js';
-import { OrdersService } from './orders.service.js';
+} from './order.schemas.js';
+import { OrdersService } from './order.service.js';
+import { OrderLifecycleService } from './order-lifecycle.service.js';
 import { PaymentsService } from './payments.service.js';
 import { pdfFile } from './pdf-response.js';
 

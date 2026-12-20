@@ -3,23 +3,13 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { Clock } from '../../common/time/clock.js';
-import {
-  BookingStatus,
-  OrderStatus,
-  type Prisma,
-  type UserRole,
-} from '../../generated/prisma/client.js';
+import { BookingStatus, OrderStatus, type Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditContext } from '../audit/audit-context.js';
-import { NotificationsService } from '../notifications/notifications.service.js';
+import { NotificationsService } from '../notifications/notification.service.js';
+import type { LifecycleActor } from './order.interface.js';
 import { lockOrder } from './order-totals.js';
 import { assertLegal, assertTransition, mayTransition } from './order-transitions.js';
-
-export interface LifecycleActor {
-  userId: string;
-  role: UserRole;
-  riderId: string | null;
-}
 
 const MESSAGE: Partial<
   Record<OrderStatus, 'order.confirmed' | 'order.out_for_delivery' | 'order.delivered'>

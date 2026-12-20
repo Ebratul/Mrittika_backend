@@ -4,8 +4,8 @@ import { stubLogger, testConfig } from '../../../test/support/unit.js';
 import { Clock } from '../../common/time/clock.js';
 import { RecurrenceFrequency } from '../../generated/prisma/client.js';
 import type { AuditService } from '../audit/audit.service.js';
-import type { ExpensesService } from '../expenses/expenses.service.js';
-import { isDue } from '../expenses/expenses.service.js';
+import type { ExpensesService } from '../expenses/expense.service.js';
+import { isDue } from '../expenses/expense.service.js';
 import type { InventoryService } from '../inventory/inventory.service.js';
 import { AccountsQueue } from './accounts.queue.js';
 

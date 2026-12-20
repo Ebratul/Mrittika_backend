@@ -25,20 +25,22 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditAction, AuditEntity } from '../audit/audit-actions.js';
 import { AuditContext } from '../audit/audit-context.js';
 import { Audited } from '../audit/audited.decorator.js';
-import { toStaffDto } from '../users/staff.dto.js';
+import { toStaffDto } from '../users/user.mappers.js';
 import { ApiCsrf, ApiErrors } from './api-docs.js';
+import type {
+  AccessTokenResponse,
+  ChangePasswordBody,
+  MeResponse,
+  StaffLoginBody,
+  StaffLoginResponse,
+  SubjectBody,
+} from './auth.interface.js';
 import {
-  type AccessTokenResponse,
   accessTokenSchema,
-  type ChangePasswordBody,
   changePasswordSchema,
-  type MeResponse,
   meSchema,
-  type StaffLoginBody,
-  type StaffLoginResponse,
   staffLoginResponseSchema,
   staffLoginSchema,
-  type SubjectBody,
   subjectSchema,
 } from './auth.schemas.js';
 import { clientMeta } from './client-meta.js';

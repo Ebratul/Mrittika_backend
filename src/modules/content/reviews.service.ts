@@ -13,7 +13,7 @@ import type { Prisma, Review } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { RateWindowService } from '../../redis/rate-window.service.js';
 import { AuditContext } from '../audit/audit-context.js';
-import type { AdminReviewDto, ReviewDto, ReviewPage, ReviewSubmit } from './content.schemas.js';
+import type { AdminReviewDto, ReviewDto, ReviewPage, ReviewSubmit } from './content.interface.js';
 import { plainText } from './sanitize.js';
 
 const REVIEWS_PER_NETWORK_PER_HOUR = 5;

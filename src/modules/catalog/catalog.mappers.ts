@@ -7,8 +7,8 @@ import type {
   ProductImage,
   ProductVariant,
 } from '../../generated/prisma/client.js';
-import type { ImageUrls } from '../media/image-urls.js';
-import type { ProductCard } from './catalog.schemas.js';
+import type { ImageUrls } from '../media/media.interface.js';
+import type { ProductCard } from './catalog.interface.js';
 import { money } from './price.js';
 
 export const CARD_INCLUDE = {

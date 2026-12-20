@@ -2,39 +2,13 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
-import type { Locale } from '../../common/i18n/locale.js';
-import {
-  OrderSource,
-  OrderStatus,
-  type PaymentIntent,
-  Prisma,
-} from '../../generated/prisma/client.js';
-import type { AddressSnapshot } from './order.mappers.js';
+import { OrderStatus, Prisma } from '../../generated/prisma/client.js';
+import type { AddressSnapshot, NewOrder } from './order.interface.js';
 import { orderTotal, ZERO } from './order-money.js';
-import type { PricedCart } from './pricing.service.js';
 
 type Tx = Prisma.TransactionClient;
 
 const ORDER_NO_COUNTER = 'orderNo';
-
-export interface NewOrder {
-  customerId: string;
-  contactName: string;
-  contactPhone: string;
-  zoneId: string;
-  addressLine: string;
-  landmark: string | null;
-  scheduledAt: Date;
-  notes: string | null;
-  source: OrderSource;
-  locale: Locale;
-  cart: PricedCart;
-  paymentIntent: PaymentIntent | null;
-  paymentTrxId: string | null;
-  deliveryCharge: Prisma.Decimal | null;
-  createdById: string | null;
-  eventBookingId: string | null;
-}
 
 function zoneNotServed(): AppError {
   return new AppError(

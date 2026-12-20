@@ -11,7 +11,8 @@ import type { GalleryAlbum, GalleryImage, HeroSlide, Page } from '../../generate
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditContext } from '../audit/audit-context.js';
 import type { UrlsFor } from '../catalog/catalog.mappers.js';
-import { MediaService, type UploadedImage } from '../media/media.service.js';
+import type { UploadedImage } from '../media/media.interface.js';
+import { MediaService } from '../media/media.service.js';
 import type {
   AlbumCreate,
   AlbumUpdate,
@@ -23,7 +24,7 @@ import type {
   HeroUpdate,
   PageDto,
   PageWrite,
-} from './content.schemas.js';
+} from './content.interface.js';
 
 function notFound(what: string): AppError {
   return new AppError(ErrorCode.NOT_FOUND, `${what} not found`, HttpStatus.NOT_FOUND);

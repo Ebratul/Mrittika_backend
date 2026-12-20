@@ -30,19 +30,22 @@ import { type ReorderBody, reorderSchema } from '../../common/reorder.js';
 import { AuditAction, AuditEntity } from '../audit/audit-actions.js';
 import { Audited } from '../audit/audited.decorator.js';
 import { ApiErrors } from '../auth/api-docs.js';
-import { type LocaleQuery, localeQuerySchema } from '../catalog/catalog.schemas.js';
+import type { LocaleQuery } from '../catalog/catalog.interface.js';
+import { localeQuerySchema } from '../catalog/catalog.schemas.js';
+import type {
+  RiderCreate,
+  RiderDto,
+  RiderUpdate,
+  ZoneCreate,
+  ZoneDto,
+  ZoneUpdate,
+} from './delivery.interface.js';
 import {
-  type RiderCreate,
   riderCreateSchema,
-  type RiderDto,
   riderSchema,
-  type RiderUpdate,
   riderUpdateSchema,
-  type ZoneCreate,
   zoneCreateSchema,
-  type ZoneDto,
   zoneSchema,
-  type ZoneUpdate,
   zoneUpdateSchema,
 } from './delivery.schemas.js';
 import { DeliveryService } from './delivery.service.js';

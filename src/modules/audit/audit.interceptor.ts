@@ -9,9 +9,10 @@ import type { Request } from 'express';
 import { mergeMap, Observable } from 'rxjs';
 
 import type { AuthenticatedRequest } from '../../common/auth/principal.js';
+import type { AuditedRoute, AuditStore } from './audit.interface.js';
 import { AuditService } from './audit.service.js';
-import { AuditContext, type AuditStore } from './audit-context.js';
-import { AUDITED_KEY, type AuditedRoute } from './audited.decorator.js';
+import { AuditContext } from './audit-context.js';
+import { AUDITED_KEY } from './audited.decorator.js';
 
 function idOf(value: unknown): string | undefined {
   if (typeof value !== 'object' || value === null) return undefined;

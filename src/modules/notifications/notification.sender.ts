@@ -1,20 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import type { Locale } from '../../common/i18n/locale.js';
 import { NotificationChannel, NotificationStatus } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { SMS_PROVIDER, type SmsProvider } from '../auth/sms/sms.provider.js';
-import { EMAIL_PROVIDER, type EmailProvider } from './email.provider.js';
-import { isTemplateKey, renderStored, type TemplateKey, type TemplateVars } from './templates.js';
+import type { SmsProvider } from '../auth/auth.interface.js';
+import { SMS_PROVIDER } from '../auth/sms/sms.provider.js';
+import { EMAIL_PROVIDER } from './email.provider.js';
+import type { EmailProvider, NotificationPayload } from './notification.interface.js';
+import { isTemplateKey, renderStored } from './templates.js';
 
 export const MAX_ATTEMPTS = 5;
-
-/** What a Notification row's payload holds: the language, the variables and an email subject. */
-export interface NotificationPayload<K extends TemplateKey = TemplateKey> {
-  locale: Locale;
-  vars: TemplateVars[K];
-  subject: string;
-}
 
 @Injectable()
 export class NotificationSender {

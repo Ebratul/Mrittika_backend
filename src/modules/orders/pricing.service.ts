@@ -4,8 +4,8 @@ import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { Prisma, ProductKind, StockStatus } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import type { CartLine } from './order.schemas.js';
 import { ZERO } from './order-money.js';
-import type { CartLine } from './orders.schemas.js';
 
 type Decimal = Prisma.Decimal;
 

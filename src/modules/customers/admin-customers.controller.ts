@@ -18,20 +18,22 @@ import type { Paginated } from '../../common/dto/paginated.js';
 import { AuditAction, AuditEntity } from '../audit/audit-actions.js';
 import { Audited } from '../audit/audited.decorator.js';
 import { ApiErrors } from '../auth/api-docs.js';
+import type {
+  BlockBody,
+  CustomerAdminUpdateBody,
+  CustomerDetailDto,
+  CustomerListQuery,
+  CustomerSummaryDto,
+} from './customer.interface.js';
 import {
-  type BlockBody,
   blockSchema,
-  type CustomerAdminUpdateBody,
   customerAdminUpdateSchema,
-  type CustomerDetailDto,
   customerDetailSchema,
-  type CustomerListQuery,
   customerListQuerySchema,
-  type CustomerSummaryDto,
   customerSummarySchema,
   idParamSchema,
-} from './customers.schemas.js';
-import { CustomersService } from './customers.service.js';
+} from './customer.schemas.js';
+import { CustomersService } from './customer.service.js';
 
 @ApiTags('admin: customers')
 @ApiBearerAuth('staff')

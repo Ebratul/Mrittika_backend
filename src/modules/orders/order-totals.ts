@@ -3,6 +3,7 @@ import { HttpStatus } from '@nestjs/common';
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import type { Prisma } from '../../generated/prisma/client.js';
+import type { ChargeChanges } from './order.interface.js';
 import { orderTotal, paymentSummary, ZERO } from './order-money.js';
 
 type Tx = Prisma.TransactionClient;
@@ -19,11 +20,6 @@ export async function lockOrder(tx: Tx, orderId: string): Promise<void> {
   const rows = await tx.$queryRaw<{ id: string }[]>`
     SELECT "id" FROM "Order" WHERE "id" = ${orderId}::uuid FOR UPDATE`;
   if (rows.length === 0) throw orderNotFound();
-}
-
-export interface ChargeChanges {
-  deliveryCharge?: Prisma.Decimal;
-  discount?: Prisma.Decimal;
 }
 
 /**

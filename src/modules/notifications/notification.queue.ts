@@ -9,14 +9,11 @@ import { Redis } from 'ioredis';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 
 import { AppConfig } from '../../config/app-config.js';
+import type { NotificationJob } from './notification.interface.js';
 import { MAX_ATTEMPTS, NotificationSender } from './notification.sender.js';
 
 const NOTIFICATION_QUEUE = 'notifications';
 const SWEEP_INTERVAL_MS = 60_000;
-
-export interface NotificationJob {
-  notificationId: string;
-}
 
 /**
  * BullMQ on the API's Redis. The queue is created on init, so building the app for the OpenAPI export

@@ -10,9 +10,9 @@ import { AppConfig } from '../../config/app-config.js';
 import { OtpPurpose, RefreshSubject } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { RateWindowService } from '../../redis/rate-window.service.js';
-import type { ClientMeta } from './refresh-token.service.js';
-import { type Session, SessionService } from './session.service.js';
-import { SMS_PROVIDER, type SmsProvider } from './sms/sms.provider.js';
+import type { ClientMeta, CustomerSession, SmsProvider } from './auth.interface.js';
+import { SessionService } from './session.service.js';
+import { SMS_PROVIDER } from './sms/sms.provider.js';
 
 export const OTP_MAX_ATTEMPTS = 5;
 const MINUTE_MS = 60_000;
@@ -24,10 +24,6 @@ export const OTP_LIMITS = {
   // Caps SMS spend and abuse across rotating IPs and numbers; reaching it is logged as an error.
   sitePerHour: 500,
 } as const;
-
-export interface CustomerSession extends Session {
-  customer: { id: string; phone: string; name: string | null };
-}
 
 function invalidOtp(): AppError {
   return new AppError(

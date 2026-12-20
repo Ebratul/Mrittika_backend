@@ -1,3 +1,5 @@
+import type { ImageUrls } from './media.interface.js';
+
 export const VARIANT_WIDTHS = [400, 800, 1600] as const;
 export type VariantWidth = (typeof VARIANT_WIDTHS)[number];
 
@@ -7,12 +9,6 @@ export function variantKey(storageKey: string, width: VariantWidth): string {
 
 export function variantKeys(storageKey: string): string[] {
   return VARIANT_WIDTHS.map((width) => variantKey(storageKey, width));
-}
-
-export interface ImageUrls {
-  /** The 800 px variant: a sensible default for cards and content. */
-  url: string;
-  variants: { width: number; url: string }[];
 }
 
 /**

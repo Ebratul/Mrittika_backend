@@ -5,6 +5,7 @@ import { sha256Hex } from '../../common/crypto/crypto.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { RedisService } from '../../redis/redis.service.js';
+import type { IdempotentResult } from './order.interface.js';
 
 const DONE_TTL_S = 24 * 60 * 60;
 // Longer than a request may run (REQUEST_TIMEOUT_MS, 30 s by default); a crashed request frees the key.
@@ -23,16 +24,6 @@ function canonical(value: unknown): string {
     return `{${entries.map(([key, field]) => `${JSON.stringify(key)}:${canonical(field)}`).join(',')}}`;
   }
   return JSON.stringify(value);
-}
-
-/**
- * Idempotency-Key handling for checkout (D1): the first request with a key runs, a repeat with the same body
- * gets the stored result for 24 hours, a repeat with another body is refused.
- */
-export interface IdempotentResult<T> {
-  result: T;
-  /** True when the stored result of an earlier request is returned (answered 200, not 201). */
-  replayed: boolean;
 }
 
 @Injectable()

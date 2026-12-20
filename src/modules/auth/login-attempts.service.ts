@@ -16,6 +16,7 @@ import { AppConfig } from '../../config/app-config.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { RateWindowService } from '../../redis/rate-window.service.js';
 import { RedisService } from '../../redis/redis.service.js';
+import type { LoginReservation } from './auth.interface.js';
 
 const STATE_TTL_MS = 24 * 60 * 60_000;
 const HOUR_MS = 60 * 60_000;
@@ -48,13 +49,6 @@ redis.call('HDEL', KEYS[1], 'lockedUntil')
 redis.call('PEXPIRE', KEYS[1], ttl)
 return {0, attempts, 0}
 `;
-
-export interface LoginReservation {
-  email: string;
-  network: string;
-  /** Set when this attempt started a lock for the network. */
-  lockedUntil: Date | null;
-}
 
 function tooManyAttempts(waitMs: number): AppError {
   const seconds = Math.max(1, Math.ceil(waitMs / 1000));

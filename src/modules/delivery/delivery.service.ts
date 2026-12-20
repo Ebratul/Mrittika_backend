@@ -17,7 +17,7 @@ import type {
   ZoneCreate,
   ZoneDto,
   ZoneUpdate,
-} from './delivery.schemas.js';
+} from './delivery.interface.js';
 
 function toZone(row: DeliveryZone, locale: Locale): ZoneDto {
   return {

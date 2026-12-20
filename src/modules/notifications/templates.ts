@@ -1,27 +1,8 @@
 import { toBanglaDigits } from '../../common/i18n/digits.js';
 import type { Locale } from '../../common/i18n/locale.js';
 import { formatTaka } from '../../common/i18n/money.js';
+import type { TemplateVars } from './notification.interface.js';
 
-/** Variables per message. Amounts are decimal strings; dates are ISO instants. No codes or secrets. */
-export interface TemplateVars {
-  'order.received': { orderNo: string; subtotal: string; trackUrl: string | null };
-  'order.confirmed': {
-    orderNo: string;
-    deliveryCharge: string;
-    total: string;
-    trackUrl: string | null;
-  };
-  'order.out_for_delivery': {
-    orderNo: string;
-    riderName: string | null;
-    riderPhone: string | null;
-    due: string;
-  };
-  'order.delivered': { orderNo: string };
-  'booking.received': { bookingRef: string; eventDate: string };
-  'booking.quoted': { bookingRef: string; eventDate: string; quotedAmount: string };
-  'booking.confirmed': { bookingRef: string; advanceAmount: string; orderNo: string };
-}
 export type TemplateKey = keyof TemplateVars;
 
 function day(iso: string, locale: Locale): string {

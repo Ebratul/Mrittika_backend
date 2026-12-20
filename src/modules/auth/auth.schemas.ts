@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { PASSWORD_MAX_LENGTH } from '../../common/auth/password-policy.js';
 import { Audience } from '../../common/auth/principal.js';
 import { bdPhoneSchema } from '../../common/phone/bd-phone.js';
-import { staffSchema } from '../users/staff.dto.js';
+import { staffSchema } from '../users/user.mappers.js';
 
 export const staffLoginSchema = z
   .object({
@@ -11,12 +11,10 @@ export const staffLoginSchema = z
     password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
   })
   .strict();
-export type StaffLoginBody = z.infer<typeof staffLoginSchema>;
 
 export const subjectSchema = z
   .object({ subject: z.enum([Audience.Staff, Audience.Customer]).meta({ example: 'staff' }) })
   .strict();
-export type SubjectBody = z.infer<typeof subjectSchema>;
 
 export const changePasswordSchema = z
   .object({
@@ -28,12 +26,10 @@ export const changePasswordSchema = z
       .meta({ example: 'kalo-megh brishti 42' }),
   })
   .strict();
-export type ChangePasswordBody = z.infer<typeof changePasswordSchema>;
 
 const BANGLA_DIGITS = '০১২৩৪৫৬৭৮৯';
 
 export const otpRequestSchema = z.object({ phone: bdPhoneSchema }).strict();
-export type OtpRequestBody = z.infer<typeof otpRequestSchema>;
 
 export const otpVerifySchema = z
   .object({
@@ -48,16 +44,13 @@ export const otpVerifySchema = z
       .meta({ example: '482915' }),
   })
   .strict();
-export type OtpVerifyBody = z.infer<typeof otpVerifySchema>;
 
 export const accessTokenSchema = z.object({
   accessToken: z.string().meta({ example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…' }),
   expiresIn: z.int().meta({ description: 'Seconds until the access token expires', example: 900 }),
 });
-export type AccessTokenResponse = z.infer<typeof accessTokenSchema>;
 
 export const staffLoginResponseSchema = accessTokenSchema.extend({ user: staffSchema });
-export type StaffLoginResponse = z.infer<typeof staffLoginResponseSchema>;
 
 export const customerIdentitySchema = z.object({
   id: z.uuid(),
@@ -68,15 +61,12 @@ export const customerIdentitySchema = z.object({
 export const customerLoginResponseSchema = accessTokenSchema.extend({
   customer: customerIdentitySchema,
 });
-export type CustomerLoginResponse = z.infer<typeof customerLoginResponseSchema>;
 
 export const otpRequestedSchema = z.object({
   message: z.string().meta({ example: 'If this number can receive SMS, a code has been sent.' }),
 });
-export type OtpRequested = z.infer<typeof otpRequestedSchema>;
 
 export const meSchema = z.discriminatedUnion('kind', [
   staffSchema.extend({ kind: z.literal('staff') }),
   customerIdentitySchema.extend({ kind: z.literal('customer') }),
 ]);
-export type MeResponse = z.infer<typeof meSchema>;

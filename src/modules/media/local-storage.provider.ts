@@ -2,7 +2,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 
 import { type AppConfig } from '../../config/app-config.js';
-import type { StorageProvider } from './storage.provider.js';
+import type { StorageProvider } from './media.interface.js';
 
 export const LOCAL_MEDIA_ROUTE = '/media';
 

@@ -3,15 +3,11 @@ import { HttpStatus } from '@nestjs/common';
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { dhakaDate, dhakaDayRange } from '../../common/time/dhaka.js';
+import type { LeadTimeRules } from './order.interface.js';
 
 const HOUR_MS = 60 * 60_000;
 /** Orders further out are almost certainly a typo in the year. */
 const MAX_AHEAD_DAYS = 180;
-
-export interface LeadTimeRules {
-  minLeadHours: number;
-  sameDayAllowed: boolean;
-}
 
 /** The first instant assertLeadTime accepts: now + minLeadHours, moved to tomorrow when same-day is off. */
 export function earliestAllowed(now: Date, rules: LeadTimeRules): Date {

@@ -4,8 +4,8 @@ import { stubLogger, testConfig } from '../../../test/support/unit.js';
 import type { Notification } from '../../generated/prisma/client.js';
 import type { PrismaService } from '../../prisma/prisma.service.js';
 import { ConsoleEmailProvider } from './email.provider.js';
+import { createEmailProvider } from './notification.module.js';
 import { MAX_ATTEMPTS, NotificationSender } from './notification.sender.js';
-import { createEmailProvider } from './notifications.module.js';
 
 function row(overrides: Partial<Notification> = {}): Notification {
   return {

@@ -24,7 +24,7 @@ import type {
   MovementDto,
   StatementDto,
   StatementRow,
-} from './inventory.schemas.js';
+} from './inventory.interface.js';
 import { signedQuantity, stockRow, stockValue } from './stock-math.js';
 
 const ZERO = new Prisma.Decimal(0);

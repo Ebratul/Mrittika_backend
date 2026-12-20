@@ -16,16 +16,17 @@ import {
 } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditContext } from '../audit/audit-context.js';
-import { MediaService, type UploadedImage } from '../media/media.service.js';
-import type { AdminProduct } from './admin-catalog.schemas.js';
-import { defaultVariantLabels, type UrlsFor } from './catalog.mappers.js';
+import type { UploadedImage } from '../media/media.interface.js';
+import { MediaService } from '../media/media.service.js';
 import type {
+  AdminProduct,
   AdminProductListQuery,
   BulkPriceBody,
   BulkPriceRow,
   ProductCreate,
   ProductUpdate,
-} from './catalog.schemas.js';
+} from './catalog.interface.js';
+import { defaultVariantLabels, type UrlsFor } from './catalog.mappers.js';
 import { adjustPrice, money, priceFromOf } from './price.js';
 
 type Tx = Prisma.TransactionClient;

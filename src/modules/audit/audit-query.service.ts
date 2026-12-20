@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { Paginated } from '../../common/dto/paginated.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import type { AuditEntryDto, AuditQuery } from './audit.schemas.js';
+import type { AuditEntryDto, AuditQuery } from './audit.interface.js';
 
 @Injectable()
 export class AuditQueryService {

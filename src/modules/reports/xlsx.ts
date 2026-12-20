@@ -1,8 +1,8 @@
 import ExcelJS from 'exceljs';
 
-import type { StatementDto } from '../inventory/inventory.schemas.js';
-import type { CashBookDto, DailyAccountsDto } from './reports.schemas.js';
-import { ACCOUNT_EXPENSE_CODES } from './reports.schemas.js';
+import type { StatementDto } from '../inventory/inventory.interface.js';
+import type { CashBookDto, DailyAccountsDto } from './report.interface.js';
+import { ACCOUNT_EXPENSE_CODES } from './report.schemas.js';
 
 const TAKA = '"৳"#,##0.00';
 const QUANTITY = '#,##0.000';

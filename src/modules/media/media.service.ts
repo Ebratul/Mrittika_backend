@@ -8,14 +8,9 @@ import { ConcurrencyLimiter } from '../../common/concurrency/concurrency-limiter
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { detectImageFormat } from './image-format.js';
-import {
-  type ImageUrls,
-  imageUrls,
-  VARIANT_WIDTHS,
-  variantKey,
-  variantKeys,
-} from './image-urls.js';
-import { STORAGE_PROVIDER, type StorageProvider } from './storage.provider.js';
+import { imageUrls, VARIANT_WIDTHS, variantKey, variantKeys } from './image-urls.js';
+import type { ImageUrls, StorageProvider, StoredImage, UploadedImage } from './media.interface.js';
+import { STORAGE_PROVIDER } from './storage.provider.js';
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 // Guards sharp against decompression bombs: a 5 MB file may still claim enormous dimensions.
@@ -28,18 +23,6 @@ export const MAX_WAITING_DECODES = 8;
 const BUSY_RETRY_SECONDS = 5;
 
 export type MediaFolder = 'products' | 'gallery' | 'hero';
-
-/** The parts of a multer file the service reads. */
-export interface UploadedImage {
-  buffer: Buffer;
-  size: number;
-}
-
-export interface StoredImage {
-  storageKey: string;
-  width: number;
-  height: number;
-}
 
 function notConfigured(): AppError {
   return new AppError(

@@ -3,8 +3,8 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import type { AddressCreateBody, AddressDto, AddressUpdateBody } from './customer.interface.js';
 import { type AddressWithZone, toAddressDto, ZONE_REF } from './customer.mappers.js';
-import type { AddressCreateBody, AddressDto, AddressUpdateBody } from './customers.schemas.js';
 
 export const MAX_ADDRESSES = 20;
 

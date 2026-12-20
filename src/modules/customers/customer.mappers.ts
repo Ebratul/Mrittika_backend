@@ -1,5 +1,5 @@
 import type { Customer, CustomerAddress, DeliveryZone } from '../../generated/prisma/client.js';
-import type { AddressDto, CustomerSummaryDto } from './customers.schemas.js';
+import type { AddressDto, CustomerSummaryDto } from './customer.interface.js';
 
 export type AddressWithZone = CustomerAddress & {
   zone: Pick<DeliveryZone, 'id' | 'nameBn' | 'nameEn'>;

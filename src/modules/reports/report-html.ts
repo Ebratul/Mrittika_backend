@@ -1,9 +1,9 @@
 import { formatTaka } from '../../common/i18n/money.js';
 import { DOCUMENT_FONT, fontFaces } from '../documents/fonts.js';
 import { escapeHtml as e } from '../documents/html.js';
-import type { StatementDto } from '../inventory/inventory.schemas.js';
-import type { CashBookDto, DailyAccountsDto } from './reports.schemas.js';
-import { ACCOUNT_EXPENSE_CODES } from './reports.schemas.js';
+import type { StatementDto } from '../inventory/inventory.interface.js';
+import type { CashBookDto, DailyAccountsDto } from './report.interface.js';
+import { ACCOUNT_EXPENSE_CODES } from './report.schemas.js';
 import {
   CASH_BOOK_HEADERS,
   EXPENSE_HEADERS,

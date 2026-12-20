@@ -25,29 +25,27 @@ import { z } from 'zod';
 import { Audiences, CurrentCustomer } from '../../common/auth/decorators.js';
 import { Audience, type CustomerPrincipal } from '../../common/auth/principal.js';
 import { ApiErrors } from '../auth/api-docs.js';
-import {
-  type LocaleQuery,
-  localeQuerySchema,
-  type ProductCard,
-  productCardSchema,
-} from '../catalog/catalog.schemas.js';
+import type { LocaleQuery, ProductCard } from '../catalog/catalog.interface.js';
+import { localeQuerySchema, productCardSchema } from '../catalog/catalog.schemas.js';
 import { AddressesService } from './addresses.service.js';
+import type {
+  AddressCreateBody,
+  AddressDto,
+  AddressUpdateBody,
+  ProfileDto,
+  ProfileUpdateBody,
+  WishlistMergeBody,
+} from './customer.interface.js';
 import {
-  type AddressCreateBody,
   addressCreateSchema,
-  type AddressDto,
   addressSchema,
-  type AddressUpdateBody,
   addressUpdateSchema,
   idParamSchema,
-  type ProfileDto,
   profileSchema,
-  type ProfileUpdateBody,
   profileUpdateSchema,
-  type WishlistMergeBody,
   wishlistMergeSchema,
-} from './customers.schemas.js';
-import { CustomersService } from './customers.service.js';
+} from './customer.schemas.js';
+import { CustomersService } from './customer.service.js';
 import { WishlistService } from './wishlist.service.js';
 
 @ApiTags('customers: me')

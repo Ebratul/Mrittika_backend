@@ -26,18 +26,16 @@ import { idParamSchema } from '../../common/dto/fields.js';
 import { AuditAction, AuditEntity } from '../audit/audit-actions.js';
 import { Audited } from '../audit/audited.decorator.js';
 import { ApiErrors } from '../auth/api-docs.js';
-import { DocumentsService } from '../documents/documents.service.js';
+import { DocumentsService } from '../documents/document.service.js';
 import { KitchenService } from './kitchen.service.js';
+import type { KitchenOrderDto, PaymentDto, RiderDeliveryDto } from './order.interface.js';
 import {
   cashCollectSchema,
   dayQuerySchema,
-  type KitchenOrderDto,
   kitchenOrderSchema,
-  type PaymentDto,
   paymentSchema,
-  type RiderDeliveryDto,
   riderDeliverySchema,
-} from './orders.schemas.js';
+} from './order.schemas.js';
 import { pdfFile } from './pdf-response.js';
 import { RiderService } from './rider.service.js';
 

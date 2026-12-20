@@ -2,25 +2,18 @@ import { type Locale, pick, pickOptional } from '../../common/i18n/locale.js';
 import { formatTaka } from '../../common/i18n/money.js';
 import type { OrderItem, Payment, Prisma } from '../../generated/prisma/client.js';
 import { whatsappLink } from '../notifications/whatsapp.js';
-import { orderTotal, paymentSummary, refundable } from './order-money.js';
 import type {
+  AddressSnapshot,
   AdminOrderDto,
   AdminOrderListItem,
   CustomerOrderSummary,
   KitchenOrderDto,
-  OrderLineDto,
   PaymentDto,
   RiderDeliveryDto,
   TrackingDto,
-} from './orders.schemas.js';
-
-/** As stored in Order.addressSnapshot at checkout. */
-export interface AddressSnapshot {
-  zoneNameBn: string | null;
-  zoneNameEn: string | null;
-  addressLine: string;
-  landmark: string | null;
-}
+} from './order.interface.js';
+import type { OrderLineDto } from './order.schemas.js';
+import { orderTotal, paymentSummary, refundable } from './order-money.js';
 
 export function readAddress(value: Prisma.JsonValue): AddressSnapshot {
   const raw = (value ?? {}) as Partial<AddressSnapshot>;

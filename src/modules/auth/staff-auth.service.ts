@@ -9,12 +9,13 @@ import { RefreshSubject } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AuditAction, AuditEntity } from '../audit/audit-actions.js';
-import { type StaffDto, toStaffDto } from '../users/staff.dto.js';
+import type { StaffDto } from '../users/user.interface.js';
+import { toStaffDto } from '../users/user.mappers.js';
+import type { ClientMeta, Session } from './auth.interface.js';
 import { LoginAttemptsService } from './login-attempts.service.js';
 import { PasswordService } from './password.service.js';
-import type { ClientMeta } from './refresh-token.service.js';
 import { RefreshTokenService } from './refresh-token.service.js';
-import { type Session, SessionService } from './session.service.js';
+import { SessionService } from './session.service.js';
 
 function invalidCredentials(): AppError {
   return new AppError(

@@ -37,37 +37,39 @@ import { AuditAction, AuditEntity } from '../audit/audit-actions.js';
 import { Audited } from '../audit/audited.decorator.js';
 import { ApiErrors } from '../auth/api-docs.js';
 import { imageUpload } from '../media/image-upload.js';
+import type { UploadedImage } from '../media/media.interface.js';
 import { uploadBody } from '../media/media.schemas.js';
-import type { UploadedImage } from '../media/media.service.js';
+import type {
+  AdminReviewDto,
+  AlbumCreate,
+  AlbumUpdate,
+  BusinessProfileDto,
+  BusinessProfileWrite,
+  GalleryAlbumDetail,
+  GalleryAlbumDto,
+  GalleryImageDto,
+  HeroCreate,
+  HeroSlideDto,
+  HeroUpdate,
+  PageDto,
+  PageWrite,
+} from './content.interface.js';
 import {
-  type AdminReviewDto,
   adminReviewQuerySchema,
   adminReviewSchema,
-  type AlbumCreate,
   albumCreateSchema,
-  type AlbumUpdate,
   albumUpdateSchema,
-  type BusinessProfileDto,
   businessProfileSchema,
-  type BusinessProfileWrite,
   businessProfileWriteSchema,
-  type GalleryAlbumDetail,
   galleryAlbumDetailSchema,
-  type GalleryAlbumDto,
   galleryAlbumSchema,
   galleryImageCreateSchema,
-  type GalleryImageDto,
   galleryImageSchema,
   galleryImageUpdateSchema,
-  type HeroCreate,
   heroCreateSchema,
-  type HeroSlideDto,
   heroSlideSchema,
-  type HeroUpdate,
   heroUpdateSchema,
-  type PageDto,
   pageSchema,
-  type PageWrite,
   pageWriteSchema,
 } from './content.schemas.js';
 import { ContentService } from './content.service.js';

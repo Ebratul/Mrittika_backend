@@ -17,18 +17,21 @@ import { Public } from '../../common/decorators/public.decorator.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-code.js';
 import { ApiErrors } from '../auth/api-docs.js';
-import { type LocaleQuery, localeQuerySchema } from '../catalog/catalog.schemas.js';
+import type { LocaleQuery } from '../catalog/catalog.interface.js';
+import { localeQuerySchema } from '../catalog/catalog.schemas.js';
 import { CheckoutService } from './checkout.service.js';
+import type {
+  CheckoutBody,
+  CheckoutResponse,
+  QuoteBody,
+  QuoteResponse,
+} from './order.interface.js';
 import {
-  type CheckoutBody,
-  type CheckoutResponse,
   checkoutResponseSchema,
   checkoutSchema,
-  type QuoteBody,
-  type QuoteResponse,
   quoteResponseSchema,
   quoteSchema,
-} from './orders.schemas.js';
+} from './order.schemas.js';
 
 const idempotencyKeySchema = z.string().trim().min(8).max(100);
 

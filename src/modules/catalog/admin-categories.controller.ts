@@ -25,12 +25,11 @@ import { idParamSchema } from '../../common/dto/fields.js';
 import { AuditAction, AuditEntity } from '../audit/audit-actions.js';
 import { Audited } from '../audit/audited.decorator.js';
 import { ApiErrors } from '../auth/api-docs.js';
-import { type AdminCategory, adminCategorySchema } from './admin-catalog.schemas.js';
+import { adminCategorySchema } from './admin-catalog.schemas.js';
+import type { AdminCategory, CategoryUpdate, CategoryWrite } from './catalog.interface.js';
 import {
   categoryReorderSchema,
-  type CategoryUpdate,
   categoryUpdateSchema,
-  type CategoryWrite,
   categoryWriteSchema,
 } from './catalog.schemas.js';
 import { CategoriesService } from './categories.service.js';

@@ -7,17 +7,9 @@ import { durationToMs } from '../../common/time/duration.js';
 import { AppConfig } from '../../config/app-config.js';
 import { RefreshSubject } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { AccessTokenService, type IssuedAccessToken } from './access-token.service.js';
-import {
-  type ClientMeta,
-  type IssuedRefreshToken,
-  RefreshTokenService,
-  type SessionSubject,
-} from './refresh-token.service.js';
-
-export interface Session extends IssuedAccessToken {
-  refresh: IssuedRefreshToken;
-}
+import { AccessTokenService } from './access-token.service.js';
+import type { ClientMeta, IssuedAccessToken, Session } from './auth.interface.js';
+import { RefreshTokenService, type SessionSubject } from './refresh-token.service.js';
 
 const SUBJECT_TYPE: Readonly<Record<Audience, RefreshSubject>> = {
   [Audience.Staff]: RefreshSubject.USER,

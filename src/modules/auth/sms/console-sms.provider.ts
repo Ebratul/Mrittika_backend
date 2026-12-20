@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 
 import { maskPhone } from '../../../common/phone/bd-phone.js';
-import type { SmsProvider } from './sms.provider.js';
+import type { SmsProvider } from '../auth.interface.js';
 
 /**
  * Development and test stand-in for an SMS gateway: writes the message to the log, including codes, so a

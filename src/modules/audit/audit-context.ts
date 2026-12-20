@@ -2,14 +2,8 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 
 import { Injectable } from '@nestjs/common';
 
+import type { AuditStore } from './audit.interface.js';
 import type { AuditEntity } from './audit-actions.js';
-
-export interface AuditStore {
-  before?: unknown;
-  after?: unknown;
-  entity?: AuditEntity;
-  entityId?: string;
-}
 
 /**
  * Per-request slot for what the interceptor cannot see: the row as it was before the change, extra

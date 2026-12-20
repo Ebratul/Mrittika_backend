@@ -36,26 +36,25 @@ import { AuditAction, AuditEntity } from '../audit/audit-actions.js';
 import { Audited } from '../audit/audited.decorator.js';
 import { ApiErrors } from '../auth/api-docs.js';
 import { imageUpload } from '../media/image-upload.js';
+import type { UploadedImage } from '../media/media.interface.js';
 import { uploadBody } from '../media/media.schemas.js';
-import type { UploadedImage } from '../media/media.service.js';
+import { adminImageSchema, adminProductSchema } from './admin-catalog.schemas.js';
+import type {
+  AdminProduct,
+  AdminProductListQuery,
+  BulkPriceBody,
+  BulkPriceRow,
+  ProductCreate,
+  ProductUpdate,
+} from './catalog.interface.js';
 import {
-  adminImageSchema,
-  type AdminProduct,
-  adminProductSchema,
-} from './admin-catalog.schemas.js';
-import {
-  type AdminProductListQuery,
   adminProductListQuerySchema,
-  type BulkPriceBody,
-  type BulkPriceRow,
   bulkPriceRowSchema,
   bulkPriceSchema,
   imageUpdateSchema,
   imageUploadFieldsSchema,
-  type ProductCreate,
   productCreateSchema,
   productReorderSchema,
-  type ProductUpdate,
   productUpdateSchema,
   stockStatusSchema,
 } from './catalog.schemas.js';
