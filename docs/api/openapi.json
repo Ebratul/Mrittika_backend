@@ -3659,6 +3659,483 @@
         ]
       }
     },
+    "/api/v1/admin/chatbot": {
+      "get": {
+        "operationId": "ChatbotAdminController_get_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "agentConfigured": {
+                      "description": "CHATBOT_AGENT_URL is set on the server",
+                      "type": "boolean"
+                    },
+                    "apiKeyHint": {
+                      "description": "Last characters of the stored key, or null while none is stored",
+                      "example": "…a1B2",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "baseUrl": {
+                      "example": "https://api.openai.com/v1",
+                      "format": "uri",
+                      "maxLength": 300,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "canStoreKeys": {
+                      "description": "SETTINGS_ENCRYPTION_KEY is set on the server",
+                      "type": "boolean"
+                    },
+                    "dailyModelReplies": {
+                      "maximum": 10000,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "embeddingApiKeyHint": {
+                      "description": "Last characters of the stored key, or null while none is stored",
+                      "example": "…a1B2",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "embeddingBaseUrl": {
+                      "example": "https://api.openai.com/v1",
+                      "format": "uri",
+                      "maxLength": 300,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "embeddingModel": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "instructions": {
+                      "maxLength": 2000,
+                      "minLength": 1,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "langsmithApiKeyHint": {
+                      "description": "Last characters of the stored key, or null while none is stored",
+                      "example": "…a1B2",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "langsmithProject": {
+                      "maxLength": 100,
+                      "minLength": 1,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "model": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "enabled",
+                    "baseUrl",
+                    "model",
+                    "embeddingBaseUrl",
+                    "embeddingModel",
+                    "langsmithProject",
+                    "instructions",
+                    "dailyModelReplies",
+                    "apiKeyHint",
+                    "embeddingApiKeyHint",
+                    "langsmithApiKeyHint",
+                    "agentConfigured",
+                    "canStoreKeys"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Chatbot settings"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "UNAUTHORIZED"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "FORBIDDEN"
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "summary": "Chatbot settings; keys only as a hint of their last characters",
+        "tags": [
+          "admin: settings"
+        ]
+      },
+      "put": {
+        "description": "A key that is left out stays as it is, null removes it. A key must be sent again when the address it goes to changes.",
+        "operationId": "ChatbotAdminController_save_v1",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "apiKey": {
+                    "maxLength": 500,
+                    "minLength": 8,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "baseUrl": {
+                    "example": "https://api.openai.com/v1",
+                    "format": "uri",
+                    "maxLength": 300,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "dailyModelReplies": {
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "embeddingApiKey": {
+                    "maxLength": 500,
+                    "minLength": 8,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "embeddingBaseUrl": {
+                    "example": "https://api.openai.com/v1",
+                    "format": "uri",
+                    "maxLength": 300,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "embeddingModel": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "instructions": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "langsmithApiKey": {
+                    "maxLength": 500,
+                    "minLength": 8,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "langsmithProject": {
+                    "maxLength": 100,
+                    "minLength": 1,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "model": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "nullable": true,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "baseUrl",
+                  "model",
+                  "embeddingBaseUrl",
+                  "embeddingModel",
+                  "langsmithProject",
+                  "instructions",
+                  "dailyModelReplies"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "agentConfigured": {
+                      "description": "CHATBOT_AGENT_URL is set on the server",
+                      "type": "boolean"
+                    },
+                    "apiKeyHint": {
+                      "description": "Last characters of the stored key, or null while none is stored",
+                      "example": "…a1B2",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "baseUrl": {
+                      "example": "https://api.openai.com/v1",
+                      "format": "uri",
+                      "maxLength": 300,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "canStoreKeys": {
+                      "description": "SETTINGS_ENCRYPTION_KEY is set on the server",
+                      "type": "boolean"
+                    },
+                    "dailyModelReplies": {
+                      "maximum": 10000,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "embeddingApiKeyHint": {
+                      "description": "Last characters of the stored key, or null while none is stored",
+                      "example": "…a1B2",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "embeddingBaseUrl": {
+                      "example": "https://api.openai.com/v1",
+                      "format": "uri",
+                      "maxLength": 300,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "embeddingModel": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "instructions": {
+                      "maxLength": 2000,
+                      "minLength": 1,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "langsmithApiKeyHint": {
+                      "description": "Last characters of the stored key, or null while none is stored",
+                      "example": "…a1B2",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "langsmithProject": {
+                      "maxLength": 100,
+                      "minLength": 1,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "model": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "enabled",
+                    "baseUrl",
+                    "model",
+                    "embeddingBaseUrl",
+                    "embeddingModel",
+                    "langsmithProject",
+                    "instructions",
+                    "dailyModelReplies",
+                    "apiKeyHint",
+                    "embeddingApiKeyHint",
+                    "langsmithApiKeyHint",
+                    "agentConfigured",
+                    "canStoreKeys"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Chatbot settings"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "UNAUTHORIZED"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "FORBIDDEN"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "UNPROCESSABLE: the address changed and the key was not sent again"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "SERVICE_UNAVAILABLE: the server has no SETTINGS_ENCRYPTION_KEY"
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "summary": "Replace the chatbot settings",
+        "tags": [
+          "admin: settings"
+        ]
+      }
+    },
+    "/api/v1/admin/chatbot/check": {
+      "post": {
+        "operationId": "ChatbotAdminController_check_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "agent": {
+                      "enum": [
+                        "ok",
+                        "not_configured",
+                        "unreachable"
+                      ],
+                      "type": "string"
+                    },
+                    "embeddings": {
+                      "enum": [
+                        "ok",
+                        "not_configured",
+                        "invalid_key",
+                        "not_found",
+                        "rate_limited",
+                        "unreachable",
+                        "rejected"
+                      ],
+                      "type": "string"
+                    },
+                    "model": {
+                      "enum": [
+                        "ok",
+                        "not_configured",
+                        "invalid_key",
+                        "not_found",
+                        "rate_limited",
+                        "unreachable",
+                        "rejected"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "agent",
+                    "model",
+                    "embeddings"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Result per part"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "UNAUTHORIZED"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "FORBIDDEN"
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "summary": "Try the saved keys and models with one small request each",
+        "tags": [
+          "admin: settings"
+        ]
+      }
+    },
     "/api/v1/admin/customers": {
       "get": {
         "operationId": "AdminCustomersController_search_v1",
@@ -33032,6 +33509,187 @@
         "summary": "Active category tree with product counts (children included in the parent count)",
         "tags": [
           "catalog"
+        ]
+      }
+    },
+    "/api/v1/chat": {
+      "get": {
+        "operationId": "ChatbotController_status_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "enabled"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Chat status"
+          }
+        },
+        "summary": "Whether the website shows the chat",
+        "tags": [
+          "chat"
+        ]
+      },
+      "post": {
+        "description": "Answers from the live menu and site pages. Nothing is stored: the caller sends the earlier turns.",
+        "operationId": "ChatbotController_reply_v1",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "history": {
+                    "default": [],
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "content": {
+                          "maxLength": 2000,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "role": {
+                          "enum": [
+                            "user",
+                            "assistant"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "role",
+                        "content"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 10,
+                    "type": "array"
+                  },
+                  "locale": {
+                    "default": "bn",
+                    "enum": [
+                      "bn",
+                      "en"
+                    ],
+                    "type": "string"
+                  },
+                  "message": {
+                    "example": "1000 taka er modde ki ki ache?",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "message"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "products": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "imageUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "price": {
+                            "example": "1500.00",
+                            "nullable": true,
+                            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "slug",
+                          "name",
+                          "price",
+                          "imageUrl"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "reply": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "reply",
+                    "products"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Reply and the dishes it names"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "VALIDATION_FAILED"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "TOO_MANY_REQUESTS"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "SERVICE_UNAVAILABLE: switched off or not reachable"
+          }
+        },
+        "summary": "Ask the menu assistant",
+        "tags": [
+          "chat"
         ]
       }
     },

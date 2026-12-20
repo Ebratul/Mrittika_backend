@@ -239,6 +239,20 @@ keys, each with its own type: `payment.bkashNumber`, `payment.nagadNumber` (phon
 `order.minLeadHours` (integer), `order.sameDayAllowed` (boolean), `accounts.dailySalesTarget` (money or null,
 private).
 
+### Chat assistant
+
+| Method | Path                   | Auth / permission                          |
+| ------ | ---------------------- | ------------------------------------------ |
+| GET    | `/chat`                | public; whether the website shows the chat |
+| POST   | `/chat`                | public, 10/min and 60/hour per client      |
+| GET    | `/admin/chatbot`       | `settings:manage`; keys only as a hint     |
+| PUT    | `/admin/chatbot`       | `settings:manage`                          |
+| POST   | `/admin/chatbot/check` | `settings:manage`, 10/min                  |
+
+`POST /chat` takes `{message, history, locale}` and returns `{reply, products}`; nothing is stored. In
+`PUT /admin/chatbot` a key that is left out stays, `null` removes it, and it must be sent again when its address
+changes (422). Design: ADR 0011.
+
 ## Endpoints added in Phase 6
 
 Orders, payments, delivery and event bookings. Money rules: business-rules §2; states: §2.3.

@@ -103,6 +103,14 @@ const envSchema = z
       .transform((value) => value.replace(/\/+$/, ''))
       .optional(),
     MEDIA_LOCAL_DIR: z.string().min(1).default('.data/media'),
+    // The chat assistant (Mrittika_rag_agent, ADR 0011). Without a URL the website shows no chat.
+    CHATBOT_AGENT_URL: z
+      .url({ protocol: /^https?$/ })
+      .transform((value) => value.replace(/\/+$/, ''))
+      .optional(),
+    CHATBOT_AGENT_TOKEN: secret.optional(),
+    // Seals API keys typed into the admin panel. Changing it makes the stored ones unreadable.
+    SETTINGS_ENCRYPTION_KEY: secret.optional(),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
@@ -112,6 +120,13 @@ const envSchema = z
     REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
   })
   .superRefine((env, context) => {
+    if (env.CHATBOT_AGENT_URL && !env.CHATBOT_AGENT_TOKEN) {
+      context.addIssue({
+        code: 'custom',
+        path: ['CHATBOT_AGENT_TOKEN'],
+        message: 'is required with CHATBOT_AGENT_URL',
+      });
+    }
     if (env.NODE_ENV !== 'production') return;
     for (const key of ['DEMO_CUSTOMER_PHONE', 'DEMO_CUSTOMER_CODE'] as const) {
       if (env[key]) {

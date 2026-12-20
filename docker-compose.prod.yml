@@ -120,6 +120,16 @@ services:
       minio-init:
         condition: service_completed_successfully
 
+  # The chat assistant (ADR 0011), built from the Mrittika_rag_agent repository. Off unless started with
+  # `--profile chat`; .env then needs CHATBOT_AGENT_URL=http://agent:8000 and CHATBOT_AGENT_TOKEN.
+  agent:
+    image: mrittika-rag-agent:${AGENT_TAG:-latest}
+    <<: [*restart, *logging]
+    profiles: ['chat']
+    environment:
+      AGENT_TOKEN: ${CHATBOT_AGENT_TOKEN:-}
+      BACKEND_API_URL: http://api:4000/api/v1
+
   frontend:
     image: ghcr.io/muhammadmilon/mrittika-frontend:${FRONTEND_TAG:-latest}
     <<: [*restart, *logging]

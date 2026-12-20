@@ -33,6 +33,9 @@ Versions follow [Semantic Versioning](https://semver.org/); v1.0.0 is tagged at 
 
 ### Added
 
+- Chat assistant: `GET` and `POST /chat`, admin settings with sealed API keys (`GET`, `PUT /admin/chatbot`,
+  `POST /admin/chatbot/check`) and the env variables `CHATBOT_AGENT_URL`, `CHATBOT_AGENT_TOKEN` and
+  `SETTINGS_ENCRYPTION_KEY` (ADR 0011).
 - Customer wishlist: `GET`, `PUT` and `DELETE /customers/me/wishlist/{productId}` and
   `POST /customers/me/wishlist/merge` to sync the browser's list after sign-in; new `CustomerWishlistItem` model
   (migration `customer_wishlist`).

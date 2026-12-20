@@ -141,6 +141,12 @@ the owner out of the admin. The design keeps guessing impractical while making t
   hidden until a staff member approves them.
 - Settings go through a registry: unknown keys and wrong types are 400, private keys never appear in
   `GET /site-settings`.
+- Chatbot API keys are sealed with AES-256-GCM (`SETTINGS_ENCRYPTION_KEY`, the field name as associated data).
+  The API returns only their last four characters, and audit and log redaction drop them. A stored key must be
+  entered again when the address it is sent to changes, so editing the address cannot leak it. Provider
+  addresses are https (http only for localhost) and only a `settings:manage` account can set them.
+- `POST /chat` takes 10 messages a minute and 60 an hour per client; replies from the paid model have a daily
+  budget set in the admin panel. Providers' error texts are never shown.
 - Hero CTA links are a site path (never `//host` or `/\host`) or an https URL. Page bodies are Markdown and
   are not sanitised by the API: the website must render them with raw HTML disabled.
 - The MinIO console runs only with `docker-compose.override.yml` (development) and only on 127.0.0.1.

@@ -20,6 +20,7 @@ import { CsrfGuard } from './modules/auth/guards/csrf.guard.js';
 import { PermissionsGuard } from './modules/auth/guards/permissions.guard.js';
 import { BookingsModule } from './modules/bookings/booking.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { ChatbotModule } from './modules/chatbot/chatbot.module.js';
 import { ContentModule } from './modules/content/content.module.js';
 import { CustomersModule } from './modules/customers/customer.module.js';
 import { DeliveryModule } from './modules/delivery/delivery.module.js';
@@ -62,6 +63,7 @@ import { RedisThrottlerStorage } from './redis/redis-throttler.storage.js';
     CatalogModule,
     MenusModule,
     ContentModule,
+    ChatbotModule,
     DeliveryModule,
     OrdersModule,
     BookingsModule,

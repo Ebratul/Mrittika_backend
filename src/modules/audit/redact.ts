@@ -1,7 +1,8 @@
 import { maskPhone } from '../../common/phone/bd-phone.js';
 
 // Matched against object keys anywhere in the value. tokenVersion goes too: harmless, but not worth an exception.
-const SECRET_KEY = /password|hash|token|secret|otp|pepper|cookie|authorization|^code$/i;
+const SECRET_KEY =
+  /password|hash|token|secret|api_?key|sealed|otp|pepper|cookie|authorization|^code$/i;
 const PHONE_KEY = /phone$/i;
 
 function scrub(value: unknown): unknown {
